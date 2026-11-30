@@ -85,8 +85,12 @@ for (data in syphilis.clean.put) {
     ontology.name = 'cdc.sti',
     source = 'cdc.sti',
     dimension.values.to.distribute = list(race=c('multiracial', 'unknown'), age=('Unknown')),
-    url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-    details = 'CDC Atlas Plus')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2000-2025",
+        access.date= "3-5-25",
+        url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+        details = "CDC Atlas Plus STI Data"))
 }
 
 
@@ -227,6 +231,10 @@ for (data in early.syphilis.put) {
         ontology.name = 'cdc.sti',
         source = 'cdc.sti',
         dimension.values.to.distribute = list(race=c('multiracial', 'unknown'), age=('Unknown')),
-        url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-        details = 'CDC Atlas Plus')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "2-4-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus STI Data"))
 }

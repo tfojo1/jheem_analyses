@@ -368,8 +368,12 @@ for (data in stratified.msa.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 
@@ -552,8 +556,12 @@ for (data in national.age.group.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 #race
@@ -564,8 +572,12 @@ for (data in national.race.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 #age race sex 
@@ -576,8 +588,12 @@ for (data in national.age.race.sex.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 
@@ -668,8 +684,12 @@ for (data in national.sex.clean.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 
@@ -729,8 +749,13 @@ for (data in neurosyphilis.clean.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports. Neurosyphilis cases are not included with Total Syphilis cases but are included in the late and late latent syphilis cases.')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive.Neurosyphilis cases are not included with Total Syphilis cases but are included in the late and late latent syphilis cases."))
+
 }
 
 
@@ -771,6 +796,10 @@ national.congenital.by.race.clean <- national.congenital.by.race%>%
             ontology.name = 'cdc.pdf.report',
             source = 'cdc.sti.surveillance.reports',
             dimension.values.to.distribute = list(race=c('multiracial', 'unknown')),
-            url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-            details = 'CDC STI Surveillance Reports')
+            metadata = list(
+                author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+                year = "1997-2023",
+                access.date= "6-22-26",
+                url = "https://stacks.cdc.gov/view/cdc/255132",
+                details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive.Neurosyphilis cases are not included with Total Syphilis cases but are included in the late and late latent syphilis cases."))
 

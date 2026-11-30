@@ -173,7 +173,7 @@ for (data in prep_atlas_all) {
             year = "2000-2025",
             access.date= "3-19-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Prevention and Care Data"))
 }
 
 ##Outcome=prep.INDICATIONS
@@ -191,7 +191,7 @@ for (data in indications_all) {
             year = "2000-2025",
             access.date= "3-19-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Prevention and Care Data"))
 }
 
 #===============================================================================

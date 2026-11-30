@@ -102,8 +102,12 @@ for (data in male.put) {
     data = data,
     ontology.name = 'cdc.sti',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/std/stats17/2017-STD-Surveillance-Report_CDC-clearance-9.10.18.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 female.put = lapply(primary.secondary.female, `[[`, 2)
@@ -114,8 +118,12 @@ for (data in female.put) {
     data = data,
     ontology.name = 'cdc.sti',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/std/stats17/2017-STD-Surveillance-Report_CDC-clearance-9.10.18.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 total.put = lapply(primary.secondary.total, `[[`, 2)
@@ -126,6 +134,10 @@ for (data in total.put) {
     data = data,
     ontology.name = 'cdc.sti',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/std/stats17/2017-STD-Surveillance-Report_CDC-clearance-9.10.18.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }

@@ -613,7 +613,7 @@ for (data in diagnoses_all) {
             year = "2000-2025",
             access.date= "6-4-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Epidemiology Data"))
 }
 
 ##Outcome=prevalence
@@ -631,7 +631,7 @@ for (data in prevalence_all) {
             year = "2000-2025",
             access.date= "3-20-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Epidemiology Data"))
 }
 
 ##Outcome=SLE 
@@ -649,7 +649,7 @@ for (data in sle_all) {
             year = "2000-2025",
             access.date= "6-4-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Epidemiology Data"))
 }
 
 ##National Suppression 
@@ -667,7 +667,7 @@ for (data in national_suppression_all) {
             year = "2000-2025",
             access.date= "3-2-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Epidemiology Data"))
 }
 
 
@@ -686,5 +686,5 @@ for (data in total_prev_all) {
             year = "2000-2025",
             access.date= "2-26-26",
             url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-            details = "CDC Atlas Plus HIV Diagnoses Data"))
+            details = "CDC Atlas Plus HIV Epidemiology Data"))
 }
