@@ -208,6 +208,21 @@ jobs:
           cat _ci_outputs/input_identity.txt
           df -h . > _ci_outputs/disk_before.txt
 
+      - name: Add swap for the merge
+        # The merge peaked at 95% of the runner's memory (11-12) and was killed on 11-30. Swap on the
+        # runner's temporary disk lets it finish, slower, instead of losing the runner.
+        run: |
+          set -euo pipefail
+          free -h
+          df -h /mnt
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile >/dev/null
+          sudo swapon /mnt/swapfile
+          free -h
+
       - name: Build isolated candidate and measure Linux resources
         run: |
           set -euo pipefail
