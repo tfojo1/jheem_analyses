@@ -1,8 +1,6 @@
 #This code processes BRFSS data to create MSA level proportion.tested.for.hiv
 #as well as proportion.tested.for.hiv.n
 
-#This code also creates a dataframe that is later used for 'proportion.msm'
-
 #This code was updated for SHIELD to create a mutually exclusive sex dimension
 #that includes male, female, msm.
 

@@ -1,179 +1,35 @@
-#BRFSS Data and Emory Data: Proportion.MSM
-
 #===============================================================================
-# Source One = BRFSS 
+#This code calculates 'proportion.msm' from BRFSS and Emory.
 
-#Note this pulls from a list of dataframes created in 'proportion.tested.for.
-#hiv_state_weighted.R' code.  
+#BRfSS data is pulled from a list of dataframes from the code 'brfss_state_weighted'
 
-#This is a weighted estimate by state.
+#Data from BRFSS is weighted and calculated as 
+#(count MSM) / (count male population with response to sexual orientation and sex cols)
+
+#Updated 11-30-26
 #===============================================================================
 
-data.list.brfss.state.sex.for.msm = lapply(data.list.brfss.state.clean, function(file){
-    
-    data=file[[2]] 
-    filename = file[[1]] 
-    
-    data= subset(data, !is.na(data$sex)) #Need to remove sex is NA
-    
-    data<- data %>%
-        group_by(location, sex) %>%
-        mutate(n_weighted = sum(`_LLCPWT`)) %>% #denominator should be the sum of weights#
-        ungroup()
-    
-    data<- data %>%
-        group_by(location, sex) %>%
-        mutate(sum_tested = sum(tested*`_LLCPWT`)) %>% #multiply numerator value by the weight value#
-        ungroup()%>%
-        mutate(proportion_tested = (sum_tested/n_weighted)) #denominators needs to be sum of weights by location by sex#
-    
-    data$proportion_tested = round(data$proportion_tested, digits=2)
-    
-    data$year = as.character(data$year)
-    data$value = data$proportion_tested
-    
-    data <- data %>%
-        select(outcome, year, location, sum_tested, n_weighted, value, sex, `_LLCPWT`, race, risk, age)
-    
-    data= as.data.frame(data)
-    
-    list(filename, data) 
-})
+calc.msm = function(data, strata = character()) {
+    data %>%
+        filter(sex == "male", !is.na(risk)) %>%      # males with a valid orientation answer
+        mutate(msm = as.numeric(risk == "msm")) %>%
+        group_by(across(all_of(c("year", "location", strata)))) %>%
+        summarise(msm_total  = sum(msm * `_LLCPWT`),
+                  n_weighted = sum(`_LLCPWT`),
+                  value      = msm_total / n_weighted,
+                  .groups = "drop") %>%
+        mutate(year = as.character(year), outcome = "proportion.msm", sex = "male") %>%
+        as.data.frame()
+}
 
+data.list.brfss.state.msm = lapply(data.list.brfss.state.clean, function(file)
+    list(file[[1]], calc.msm(file[[3]])))
 
-# Total: ------------------------------------------------------------------
-data.list.brfss.state.msm = lapply(data.list.brfss.state.sex.for.msm, function(file){
-    
-    data=file[[2]] 
-    filename = file[[1]] 
-    
-    #Create MSM proportion
-    data$outcome= "proportion.msm"
-    data$msm = as.numeric(if_else(data$risk == "msm", "1", "0"))
-    
-    data<- data %>%
-        group_by(location, msm) %>%
-        mutate(msm_total = sum(msm*`_LLCPWT`))%>%
-        ungroup()
-    
-    data <- data %>%
-        select(outcome, year, location, msm, msm_total, n_weighted, `_LLCPWT`)%>% #n_weighted here is the sum of the weights by sex#
-        filter(!is.na(msm_total))%>%
-        mutate(value = (msm_total/n_weighted))
-    
-    
-    data<- data[!duplicated(data), ]
-    
-    #Need to add sex column in for put statment dimensions
-    data$sex = "male"
-    
-    data= as.data.frame(data)
-    list(filename, data) 
-})
+data.list.brfss.state.msm.race = lapply(data.list.brfss.state.clean, function(file)
+    list(file[[1]], calc.msm(subset(file[[3]], !is.na(race)), "race")))
 
-################################################################################
-##Prior to calculating MSM proportion for race and age, need to create
-##Denominator values that are total males of each race and total males of each
-#age group so that MSM proportion can have male only denominator and be stratified by race/age appropriately
-################################################################################
-data.list.race.male.denom = lapply(data.list.brfss.state.sex.for.msm, function(file){
-    
-    data=file[[2]] 
-    filename = file[[1]] 
-    
-    data= subset(data, data$sex =="male")
-    
-    data<- data %>%
-        group_by(location, race) %>%
-        mutate(n_weighted = sum(`_LLCPWT`)) %>% #denominator should be the sum of weights#
-        ungroup()
-    
-    data= as.data.frame(data)
-    list(filename, data) 
-})
-data.list.age.male.denom = lapply(data.list.brfss.state.sex.for.msm, function(file){
-    
-    data=file[[2]] 
-    filename = file[[1]] 
-    
-    data= subset(data, data$sex =="male")
-    
-    data<- data %>%
-        group_by(location, age) %>%
-        mutate(n_weighted = sum(`_LLCPWT`)) %>% #denominator should be the sum of weights#
-        ungroup()
-    
-    data= as.data.frame(data)
-    list(filename, data) 
-})
-
-# Race: -------------------------------------------------------------------
-
-data.list.brfss.state.msm.race = lapply(data.list.race.male.denom, function(file){
-    
-    data=file[[2]] 
-    filename = file[[1]] 
-    
-    data= subset(data, !is.na(data$race))
-    
-    #Create MSM proportion
-    data$outcome= "proportion.msm"
-    data$msm = as.numeric(if_else(data$risk == "msm", "1", "0"))
-    
-    data<- data %>%
-        group_by(location,msm, race) %>%
-        mutate(msm_total = sum(msm*`_LLCPWT`))%>% 
-        ungroup()
-    
-    data <- data %>%
-        select(outcome, year, location, race, msm, msm_total, n_weighted, `_LLCPWT`)%>%
-        filter(!is.na(msm_total))%>%
-        mutate(value = (msm_total/n_weighted))
-    
-    data<- data[!duplicated(data), ]
-    
-    #Need to add sex column in for put statment dimensions
-    data$sex = "male"
-    
-    data= as.data.frame(data)
-    list(filename, data) 
-})
-
-
-# Age ---------------------------------------------------------------------
-
-
-##this needs to be just males of the age group##
-
-data.list.brfss.state.msm.age = lapply(data.list.age.male.denom, function(file){
-    
-    data=file[[2]] 
-    filename = file[[1]] 
-    
-    data= subset(data, data$age != "Unknown")
-    
-    #Create MSM proportion
-    data$outcome= "proportion.msm"
-    data$msm = as.numeric(if_else(data$risk == "msm", "1", "0"))
-    
-    data<- data %>%
-        group_by(location,msm,age) %>%
-        mutate(msm_total = sum(msm*`_LLCPWT`))%>% 
-        ungroup()
-    
-    data <- data %>%
-        select(outcome, year, location, age, msm, msm_total, n_weighted, `_LLCPWT`)%>%
-        filter(!is.na(msm_total))%>%
-        mutate(value = (msm_total/n_weighted))
-    
-    data<- data[!duplicated(data), ]
-    
-    #Need to add sex column in for put statment dimensions
-    data$sex = "male"
-    
-    data= as.data.frame(data)
-    list(filename, data) 
-})
+data.list.brfss.state.msm.age = lapply(data.list.brfss.state.clean, function(file)
+    list(file[[1]], calc.msm(subset(file[[3]], !is.na(age) & age != "Unknown"), "age")))
 
 # Put BRFSS Data: ---------------------------------------------------------
 

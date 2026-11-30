@@ -96,7 +96,7 @@ brfss.age.mappings= c('1'= '18-24 years',
                       '14'= 'Unknown')
 
 #Mapping other, white, and multiracial to other to align with SHIELD:
-brfss.race.mapping_RACE_G1= c('1'= 'other',
+brfss.race.mappings_RACE_G1= c('1'= 'other',
                               '2'= 'black',
                               '3'= 'hispanic',
                               '4'= 'other',
@@ -138,7 +138,7 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$age = data$`_AGEG5YR`  
         data$risk = NA #No sexual orientation data for 2013#
         data$ever.tested = data$HIVTST6
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2014", filename)) {
         data$year = as.numeric("2014")
@@ -146,11 +146,11 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$race = data$`_RACE_G1`
         data$age = data$`_AGEG5YR`
         data <- data %>%
-            mutate(risk = case_when(SEX== "1" & SXORIENT == "2" ~ "msm",
-                                    SEX== "1" & SXORIENT == "3" ~ "msm",
-                                    TRUE ~ NA ))
+            mutate(risk = case_when(SEX == "1" & SXORIENT %in% c("2","3") ~ "msm",
+                                    SEX == "1" & SXORIENT %in% c("1","4") ~ "non.msm",
+                                    TRUE ~ NA_character_))
         data$ever.tested = data$HIVTST6
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2015", filename)) {
         data$year = as.numeric("2015")
@@ -158,11 +158,11 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$race = data$`_RACE_G1`
         data$age = data$`_AGEG5YR`
         data <- data %>%
-            mutate(risk = case_when(SEX== "1" & SXORIENT == "2" ~ "msm",
-                                    SEX== "1" & SXORIENT == "3" ~ "msm",
-                                    TRUE ~ NA ))
+            mutate(risk = case_when(SEX == "1" & SXORIENT %in% c("2","3") ~ "msm",
+                                    SEX == "1" & SXORIENT %in% c("1","4") ~ "non.msm",
+                                    TRUE ~ NA_character_))
         data$ever.tested = data$HIVTST6
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2016", filename)) {
         data$year = as.numeric("2016")
@@ -170,12 +170,12 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$race = data$`_RACE_G1`
         data$age = data$`_AGEG5YR`
         data <- data %>%
-            mutate(risk = case_when(SEX== "1" & SXORIENT == "2" ~ "msm",
-                                    SEX== "1" & SXORIENT == "3" ~ "msm",
-                                    TRUE ~ NA )) %>%
+            mutate(risk = case_when(SEX == "1" & SXORIENT %in% c("2","3") ~ "msm",
+                                    SEX == "1" & SXORIENT %in% c("1","4") ~ "non.msm",
+                                    TRUE ~ NA_character_)) %>%
             mutate(at_risk = if_else(HIVRISK4 =="1", '1', '0'))  #A value of 1 means individual is at risk; else 0; for denominator#
         data$ever.tested = data$HIVTST6
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2017", filename)) {
         data$year = as.numeric("2017")
@@ -183,45 +183,51 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$race = data$`_RACE_G1`
         data$age = data$`_AGEG5YR`
         data <- data %>%
-            mutate(risk = case_when(SEX== "1" & SXORIENT == "2" ~ "msm",
-                                    SEX== "1" & SXORIENT == "3" ~ "msm",
-                                    TRUE ~ NA )) %>%
+            mutate(risk = case_when(SEX == "1" & SXORIENT %in% c("2","3") ~ "msm",
+                                    SEX == "1" & SXORIENT %in% c("1","4") ~ "non.msm",
+                                    TRUE ~ NA_character_)) %>%
             mutate(at_risk = if_else(HIVRISK5 =="1", '1', '0'))  #A value of 1 means individual is at risk; else 0; for denominator#
         data$ever.tested = data$HIVTST6
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2018", filename)) {
         data$year = as.numeric("2018")
         data$sex = as.character(data$SEX1)
         data$race = data$`_RACE_G1`
         data$age = data$`_AGEG5YR`
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA) 
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)        
         data <- data %>%
             mutate(at_risk = if_else(HIVRISK5 =="1", '1', '0'))  #A value of 1 means individual is at risk; else 0; for denominator#
         data$ever.tested = data$HIVTST6
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2019", filename)) {
         data$year = as.numeric("2019")
         data$sex = as.character(data$`_SEX`)
         data$race = data$`_RACE_G1`
         data$age = data$`_AGEG5YR`
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA)
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)
         data <- data %>%
             mutate(at_risk = if_else(HIVRISK5 =="1", '1', '0'))  #A value of 1 means individual is at risk; else 0; for denominator#
         data$ever.tested = data$HIVTST7
-        data$race = brfss.race.mapping_RACE_G1[data$race]
+        data$race = brfss.race.mappings_RACE_G1[as.character(data$race)] 
     }
     if(grepl("2020", filename)) {
         data$year = as.numeric("2020")
         data$sex = as.character(data$`_SEX`)
         data$race = data$`_RACEGR3`
         data$age = data$`_AGEG5YR`
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA)
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)
         data <- data %>%
             mutate(at_risk = if_else(HIVRISK5 =="1", '1', '0'))  #A value of 1 means individual is at risk; else 0; for denominator#
         data$ever.tested = data$HIVTST7
-        data$race = brfss.race.mappings_RACEGR3[data$race]
+        data$race = brfss.race.mappings_RACEGR3[as.character(data$race)]        
         
     }
     if(grepl("2021", filename)) {
@@ -229,9 +235,11 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$sex = as.character(data$`_SEX`)
         data$race = data$`_RACEGR3`
         data$age = data$`_AGEG5YR`
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA)
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)
         data$ever.tested = data$HIVTST7
-        data$race = brfss.race.mappings_RACEGR3[data$race]
+        data$race = brfss.race.mappings_RACEGR3[as.character(data$race)]        
         
     }
     if(grepl("2022", filename)) {
@@ -239,11 +247,13 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$sex = as.character(data$`_SEX`)
         data$race = data$`_RACEGR4`
         data$age = data$`_AGEG5YR`
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA) 
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)        
         data <- data %>%
             mutate(at_risk = if_else(HIVRISK5 =="1", '1', '0'))  #A value of 1 means individual is at risk; else 0; for denominator#
         data$ever.tested = data$HIVTST7
-        data$race = brfss.race.mappings_RACEGR4[data$race]
+        data$race = brfss.race.mappings_RACEGR4[as.character(data$race)]
     }
     
     if(grepl("2023", filename)) {
@@ -252,8 +262,10 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$sex = data$`_SEX`
         data$age = data$`_AGEG5YR`
         data$ever.tested = data$HIVTST7
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA)
-        data$race = brfss.race.mappings_RACEGR3[data$race]
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)
+        data$race = brfss.race.mappings_RACEGR3[as.character(data$race)]
     }
     
     if(grepl("2024", filename)) {
@@ -262,16 +274,19 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
         data$sex = data$`_SEX`
         data$age = data$`_AGEG5YR`
         data$ever.tested = data$HIVTST7
-        data$risk = if_else(data$SOMALE == "1" | data$SOMALE == "3", "msm", NA)
-        data$race = brfss.race.mappings_RACEGR3[data$race]
+        data$risk = case_when(data$SOMALE %in% c(1,3) ~ "msm",
+                              data$SOMALE %in% c(2,4) ~ "non.msm",
+                              TRUE ~ NA_character_)
+        data$race = brfss.race.mappings_RACEGR3[as.character(data$race)]
     }
     
     data$location = state.to.fips.mappings[data$state_fips]
     data$outcome = "proportion.tested.for.hiv" 
     
-    data$sex = brfss.sex.mappings[data$sex]
-    data$age = brfss.age.mappings[data$age]
+    data$sex  = brfss.sex.mappings[as.character(data$sex)]
+    data$age  = brfss.age.mappings[as.character(data$age)]
     
+    data.base = data   # pre-testing-filter data, used for proportion.msm (otherwise you remove it below)
     data = subset(data, is.na(data$HIVTSTD3) | data$HIVTSTD3 != 999999) #Remove date of last HIV is refused
     
     # Create 'tested' variable (used to determine if HIV test is in past year)------------------------------------------------
@@ -305,8 +320,7 @@ data.list.brfss.state.clean = lapply(brfss_file_state_list, function(file){
     
     data$tested = as.numeric(data$tested)
     
-    list(filename, data) 
-})
+    list(filename, data, data.base)})
 
 #==============================================================================
 
