@@ -168,8 +168,12 @@ for (data in prep_atlas_all) {
         ontology.name = 'cdc',
         source = 'cdc.prep',
         dimension.values.to.distribute = list(race=c('multiracial')),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "3-19-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
 
 ##Outcome=prep.INDICATIONS
@@ -182,8 +186,12 @@ for (data in indications_all) {
         ontology.name = 'cdc',
         source = 'cdc.prep.indications',
         dimension.values.to.distribute = list(race=c('multiracial')),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "3-19-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
 
 #===============================================================================
@@ -416,8 +424,12 @@ for (data in prep_total) {
         ontology.name = 'aidsvu', 
         source = 'aidsvu',
         dimension.values = list(),
-        url = 'https://aidsvu.org/',
-        details = 'AIDS Vu Reporting')
+        metadata = list(
+            author = "Sullivan PS, Woodyatt C, Koski C ;Pembleton E, McGuinness P, Taussig J, Ricca A, Luisi N, Mokotoff E, Benbow N ;Castel AD, Do AN, Valdiserri RO, Bradley H, Jaggi C, O’Farrell D, Filipowicz R ;Siegler AJ, Curran J, Sanchez TH",
+            year = "2012-2025",
+            access.date= "3-13-26",
+            url = "https://aidsvu.org/resources/#/datasets",
+            details = "AIDS Vu Datasets"))
 }
 
 ##Total PrEP Use Sex##
@@ -431,8 +443,12 @@ for (data in prep_sex) {
         ontology.name = 'aidsvu',
         source = 'aidsvu',
         dimension.values = list(),
-        url = 'https://aidsvu.org/',
-        details = 'AIDS Vu Reporting')
+        metadata = list(
+            author = "Sullivan PS, Woodyatt C, Koski C ;Pembleton E, McGuinness P, Taussig J, Ricca A, Luisi N, Mokotoff E, Benbow N ;Castel AD, Do AN, Valdiserri RO, Bradley H, Jaggi C, O’Farrell D, Filipowicz R ;Siegler AJ, Curran J, Sanchez TH",
+            year = "2012-2025",
+            access.date= "3-13-26",
+            url = "https://aidsvu.org/resources/#/datasets",
+            details = "AIDS Vu Datasets"))
 }
 
 ##Total PrEP Use Age##
@@ -446,8 +462,12 @@ for (data in prep_age) {
         ontology.name = 'aidsvu',
         source = 'aidsvu',
         dimension.values = list(),
-        url = 'https://aidsvu.org/',
-        details = 'AIDS Vu Reporting')
+        metadata = list(
+            author = "Sullivan PS, Woodyatt C, Koski C ;Pembleton E, McGuinness P, Taussig J, Ricca A, Luisi N, Mokotoff E, Benbow N ;Castel AD, Do AN, Valdiserri RO, Bradley H, Jaggi C, O’Farrell D, Filipowicz R ;Siegler AJ, Curran J, Sanchez TH",
+            year = "2012-2025",
+            access.date= "3-13-26",
+            url = "https://aidsvu.org/resources/#/datasets",
+            details = "AIDS Vu Datasets"))
 }
 
 ##Total PrEP Use Race##
@@ -461,6 +481,10 @@ for (data in prep_race) {
         ontology.name = 'aidsvu',
         source = 'aidsvu',
         dimension.values = list(),
-        url = 'https://aidsvu.org/',
-        details = 'AIDS Vu Reporting')
+        metadata = list(
+            author = "Sullivan PS, Woodyatt C, Koski C ;Pembleton E, McGuinness P, Taussig J, Ricca A, Luisi N, Mokotoff E, Benbow N ;Castel AD, Do AN, Valdiserri RO, Bradley H, Jaggi C, O’Farrell D, Filipowicz R ;Siegler AJ, Curran J, Sanchez TH",
+            year = "2012-2025",
+            access.date= "3-13-26",
+            url = "https://aidsvu.org/resources/#/datasets",
+            details = "AIDS Vu Datasets"))
 }

@@ -6,11 +6,12 @@ library(haven)
 
 Q_ROOT <- Sys.getenv("Q_ROOT", "Q:")
 
-###############################################################################
+#===============================================================================
 
-#####SECTION 1#####
+#Section 1
 
-###############################################################################
+#===============================================================================
+
 
 data.manager = create.data.manager('syphilis', description='syphilis data manager')
 
@@ -231,6 +232,18 @@ data.manager$register.ontology(
         race=c('black', 'hispanic', 'white'),
         sex=c('male','female')
     ))
+
+#Register Metadata fields for Detailed Source Info
+
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "author")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "year")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "access.date")
 
 #Codes:
 surveillance.manager = load.data.manager(name="surveillance.manager", file=file.path(Q_ROOT, "data_managers/surveillance.manager.rdata"))

@@ -81,8 +81,13 @@ for (data in sdh.clean.put) {
     ontology.name = 'cdc.sdh',
     source = 'cdc.sdh',
     dimension.values = list(),
-    url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-    details = 'CDC Atlas Plus data')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2000-2025",
+        access.date= "7-22-24",
+        url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+        details = "CDC Atlas Plus Social Determinants of Health Data"
+    ))
 }
 
 #denominators
@@ -95,8 +100,13 @@ for (data in sdh.clean.put) {
       ontology.name = 'cdc.sdh',
       source = 'cdc.sdh',
       dimension.values = list(),
-      url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-      details = 'CDC Atlas Plus data')
+      metadata = list(
+          author = "Centers for Disease Control and Prevention",
+          year = "2000-2025",
+          access.date= "7-22-24",
+          url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+          details = "CDC Atlas Plus Social Determinants of Health Data"
+      ))
   }
 
 # SDH- Rural Area (This has a separate source and is by STATE) ------------
@@ -170,8 +180,13 @@ for (data in sdh.clean.put) {
       ontology.name = 'cdc.sdh.two',
       source = 'cdc.rural',
       dimension.values = list(),
-      url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-      details = 'CDC Atlas Plus data')
+      metadata = list(
+          author = "Centers for Disease Control and Prevention",
+          year = "2000-2025",
+          access.date= "7-22-24",
+          url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+          details = "CDC Atlas Plus Social Determinants of Health Data"
+      ))
   }
 
 #Denominator
@@ -184,8 +199,13 @@ for (data in sdh.clean.put) {
     ontology.name = 'cdc.sdh.two',
     source = 'cdc.rural',
     dimension.values = list(),
-    url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-    details = 'CDC Atlas Plus data')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2000-2025",
+        access.date= "7-22-24",
+        url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+        details = "CDC Atlas Plus Social Determinants of Health Data"
+    ))
   }
   
 
@@ -268,9 +288,13 @@ for (data in sdh.clean.put) {
       data = data,
       ontology.name = 'cdc.sdh.two',
       source = 'cdc.sdh',
-      dimension.values = list(),
-      url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-      details = 'CDC Atlas Plus data')
+      metadata = list(
+          author = "Centers for Disease Control and Prevention",
+          year = "2000-2025",
+          access.date= "7-22-24",
+          url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+          details = "CDC Atlas Plus Social Determinants of Health Data"
+      ))
   }
   
   
@@ -289,8 +313,13 @@ for (data in sdh.clean.put) {
       ontology.name = 'cdc.sdh.two',
       source = 'cdc.rural',
       dimension.values = list(),
-      url = 'https://gis.cdc.gov/grasp/nchhstpatlas/main.html',
-      details = 'CDC Atlas Plus data')
+      metadata = list(
+          author = "Centers for Disease Control and Prevention",
+          year = "2000-2025",
+          access.date= "7-22-24",
+          url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+          details = "CDC Atlas Plus Social Determinants of Health Data"
+      ))
   }
 
   

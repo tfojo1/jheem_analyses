@@ -127,6 +127,7 @@ data.list.clean.diagnoses = lapply(data.list.diagnoses, function(file){
     data=file[["data"]]
     filename = file[["filename"]]
     
+    
     #Universal Cleaning#
     data$outcome = outcome.mappings[data$Indicator]
     data = data[!is.na(data$outcome),]
@@ -163,6 +164,8 @@ data.list.clean.diagnoses = lapply(data.list.diagnoses, function(file){
     
     if(grepl("allcounty", filename)) {
         data$location = as.character(data$FIPS)
+        data <- data%>%
+            filter(State != "Marshall Islands") # Fixing a data issue from Atlas Plus
     }
     
     if(grepl("national", filename)) {
@@ -605,8 +608,12 @@ for (data in diagnoses_all) {
         ontology.name = 'cdc',
         source = 'cdc.hiv',
         dimension.values.to.distribute = list(race=c('multiracial')),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "6-4-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
 
 ##Outcome=prevalence
@@ -619,8 +626,12 @@ for (data in prevalence_all) {
         ontology.name = 'cdc',
         source = 'cdc.hiv',
         dimension.values.to.distribute = list(race=c('multiracial')),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "3-20-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
 
 ##Outcome=SLE 
@@ -633,8 +644,12 @@ for (data in sle_all) {
         ontology.name = 'cdc',
         source = 'cdc.hiv',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "6-4-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
 
 ##National Suppression 
@@ -647,8 +662,12 @@ for (data in national_suppression_all) {
         ontology.name = 'cdc',
         source = 'cdc.hiv',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "3-2-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
 
 
@@ -662,6 +681,10 @@ for (data in total_prev_all) {
         ontology.name = 'cdc',
         source = 'cdc.hiv',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/nchhstp/atlas/index.htm',
-        details = 'CDC Atlas Plus data')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2000-2025",
+            access.date= "2-26-26",
+            url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
+            details = "CDC Atlas Plus HIV Diagnoses Data"))
 }
