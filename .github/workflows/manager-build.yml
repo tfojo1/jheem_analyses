@@ -120,6 +120,10 @@ jobs:
           key: r-packages-ubuntu-24.04-r4.4.2-cran${{ env.CRAN_SNAPSHOT_DATE }}-${{ hashFiles(format('data_processing/{0}/ci/config.sh', inputs.manager_dir)) }}
 
       - name: Install system and R dependencies
+        env:
+          # jheem2's DESCRIPTION lists GitHub Remotes (since 1.13.0); remotes resolves them through the GitHub API,
+          # and without a token it falls back to a built-in one that GitHub rejects (HTTP 401, Bad credentials).
+          GITHUB_PAT: ${{ github.token }}
         run: |
           sudo apt-get update
           sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev time
