@@ -17,6 +17,7 @@ calc.msm = function(data, strata = character()) {
         summarise(msm_total  = sum(msm * `_LLCPWT`),
                   n_weighted = sum(`_LLCPWT`),
                   value      = msm_total / n_weighted,
+                  `_LLCPWT`    = sum(`_LLCPWT`),
                   .groups = "drop") %>%
         mutate(year = as.character(year), outcome = "proportion.msm", sex = "male") %>%
         as.data.frame()

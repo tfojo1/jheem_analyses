@@ -93,7 +93,7 @@ brfss.age.mappings= c('1'= '18-24 years',
                       '14'= 'Unknown')
 
 #Mapping other, white, and multiracial to other to align with SHIELD:
-brfss.race.mapping_RACE_G1= c('1'= 'other',
+brfss.race.mappings_RACE_G1= c('1'= 'other',
                               '2'= 'black',
                               '3'= 'hispanic',
                               '4'= 'other',

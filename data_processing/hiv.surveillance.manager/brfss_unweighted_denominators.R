@@ -142,7 +142,8 @@ data.list.brfss.state.risk.n_unweighted = lapply(data.list.brfss.state.clean, fu
 
   data <- data %>%
     select(outcome, year, location, value, risk, n)%>%
-    filter(!is.na(risk))
+    filter(!is.na(risk))%>%
+      filter(risk == "msm")
 
   data<- data[!duplicated(data), ]
 
