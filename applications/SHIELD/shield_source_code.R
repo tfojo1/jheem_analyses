@@ -331,6 +331,7 @@ for (f in c("shield_calib_parameters.R",
             "shield_base_parameters.R",
             "R/shield_ontology_mappings.R",
             "R/shield_specification_helpers.R",
+            "R/shield_msm_proportions.R",
             "R/shield_inputManager_pairing.R",
             "R/shield_inputManager_helpers.R",
             "R/shield_inputManager_covid.R")) {
