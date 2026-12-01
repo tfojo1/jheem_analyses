@@ -229,8 +229,25 @@ jobs:
           export SECTION_DIR="$GITHUB_WORKSPACE/_ci_inputs/sections"
           export CACHED_DIR="$GITHUB_WORKSPACE/_ci_outputs"
           export WRITE_SHARED_OUTPUT=false
-          /usr/bin/time -v -o _ci_outputs/resource_metrics.txt \
-            bash "data_processing/$MANAGER_DIR/ci/merge.sh" 2>&1 | tee _ci_outputs/build_log.txt
+          # EXPERIMENT (branch only): cap the merge's RAM in its own cgroup, so the runner's agent keeps memory and the
+          # job fails or finishes with its logs; sample memory and swap every 30 s.
+          swapon --show; cat /proc/sys/vm/swappiness; free -m
+          ( while true; do
+              r=$(pgrep -n -f "lib/R/bin/exec/R" || true); rs=""
+              [ -n "$r" ] && rs=$(awk '/^VmRSS|^VmSwap|^VmHWM/ {printf "%s %.1fG ", $1, $2/1048576}' /proc/$r/status 2>/dev/null)
+              echo "[mon $(date -u +%H:%M:%S)] $(free -m | awk '/^Mem:/ {printf "mem used %dM avail %dM", $3, $7} /^Swap:/ {printf " | swap used %dM", $3}') | load $(cut -d' ' -f1 /proc/loadavg) | R $rs"
+              sleep 30
+            done ) &
+          MON=$!
+          set +e
+          sudo -E systemd-run --scope --quiet -p MemoryMax=13G -p MemorySwapMax=30G \
+            sudo -E -u "$(id -un)" env "PATH=$PATH" bash -c '/usr/bin/time -v -o _ci_outputs/resource_metrics.txt bash "data_processing/$MANAGER_DIR/ci/merge.sh"' 2>&1 | tee _ci_outputs/build_log.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          kill $MON || true
+          free -m
+          echo "merge exit: $rc"; cat _ci_outputs/resource_metrics.txt || true
+          [ "$rc" -eq 0 ]
           df -h . > _ci_outputs/disk_after.txt
           sha256sum "_ci_outputs/$MANAGER_FILE" > _ci_outputs/candidate_sha256.txt
 
