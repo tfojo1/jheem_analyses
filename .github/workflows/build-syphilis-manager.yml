@@ -83,6 +83,9 @@ jobs:
         run: |
           install.packages(c("remotes", "jsonlite", "readxl", "dplyr", "stringr", "tidyr"))
           remotes::install_github("tfojo1/locations")
+          # bayesian.simulations imports distributions but doesn't name its GitHub home, so on an
+          # empty library (e.g., a new R release) jheem2's Remotes install it first and it fails.
+          remotes::install_github("tfojo1/distributions")
           remotes::install_local("_jheem2", upgrade = "never")
         shell: Rscript {0}
 
