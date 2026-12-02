@@ -463,6 +463,14 @@ df.head = df.head %>% mutate(expansion = expansion.status(state))
 write.csv(df.head, file.path(OUT.DIR, 'observed_headline_trends.csv'), row.names = F)
 write.csv(df %>% filter(measure == M.PREP) %>% mutate(expansion = expansion.status(state)),
           file.path(OUT.DIR, 'observed_prep_to_need.csv'), row.names = F)
+#   observed_prep_users.csv:      PrEP users (AIDSVu), total and males, each state's value / its 2019 value.
+#                                 Figure 11 only (not in figure 1). Same columns as observed_headline_trends.csv.
+write.csv(df %>%
+              filter(measure == M.PREP.USERS, dimension == 'Total' | (dimension == 'Sex' & group == 'Male')) %>%
+              mutate(headline = ifelse(dimension == 'Total', 'PrEP users, total (% of 2019)',
+                                       'PrEP users, males (% of 2019)'),
+                     expansion = expansion.status(state)),
+          file.path(OUT.DIR, 'observed_prep_users.csv'), row.names = F)
 
 bands = df.head %>%
     group_by(headline, year) %>%

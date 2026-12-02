@@ -19,7 +19,7 @@ N.SIM = 1000
 #                the projection. Needed for the years before 2025 (data comparison, 2017-18 PrEP need).
 # Both have no added interventions.
 # Changing this also changes RAW.DIR below, so step 2 reads the matching extracts automatically.
-SIMSET.FILE = 'baseline'
+SIMSET.FILE = 'baseline' 
 
 # States with calibrated simsets
 SIM.DIR = file.path(ROOT.DIR, 'simulations', 'ehe', paste0(CALIBRATION.CODE, '-', N.SIM))

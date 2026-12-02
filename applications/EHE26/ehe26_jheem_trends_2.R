@@ -24,6 +24,9 @@
 #                                             total, male, female, age (observed vs JHEEM, both denominators)
 #   7. fig14_prep_to_need_jheem_only.png      PrEP-to-need for MSM, race, MSM x race (JHEEM only: no observed data)
 #   8. fig15_prep_need_vs_2017_2018.png       the model's PrEP need each year / its 2017-2018 level, by group
+#   9. fig16_prep_to_need_denominators_by_state.png  PrEP-to-need, 2017-2018 need vs need of same year,
+#                                             one point per state, in FIGURE16.YEARS, with the correlation
+#  10. prep_to_need_denominator_correlation.csv  the figure 16 correlations (Pearson r, 95% CI, p, n)
 #
 # =====================================================================================
 # MODEL OUTCOME DICTIONARY (from applications/EHE/ehe_specification.R)
@@ -175,6 +178,12 @@ library(tidyr)
 # 1. SETTINGS ----
 LAST.DATA.YEAR = 2024                   # shaded projection period starts after this
 STATES.TO.USE = NULL                    # NULL = every state saved by step 1; e.g. c('AL', 'MD')
+# Reuse measures already built in this R session (section 4). Building takes ~1 minute.
+#   T = skip section 4 if the objects are in the environment AND nothing they depend on has changed
+#       (same saved files, same section 3-4 code, same groups and settings). Otherwise rebuild.
+#   F = always rebuild.
+#   Only helps when you source this file again in the same session (RStudio). Rscript always starts fresh.
+REUSE.BUILT.MEASURES = T
 
 # Raw JHEEM outcomes shown in figure 12 (see the dictionary above).
 #   type: 'count' (shown as an index, 2019 = 1), 'proportion' (shown in %), 'rate' (as is)
@@ -242,6 +251,9 @@ PREP.MEASURES = c('PrEP-to-need, fixed 2017-2018 need', 'PrEP-to-need, need of s
                   'PrEP indications', 'PrEP indications, 2017-2018 mean',
                   'PrEP indications / 2017-2018 mean')
 
+# Figure 16: projection years compared (one panel each). Group 'All' only.
+FIGURE16.YEARS = c(2025, 2030, 2035)
+
 # Palette (validated reference slots) and the "how to read" note, as in ehe26_benchmark_trends.R
 COLS.EXPANSION = c(Expansion = '#2a78d6', `Non-expansion` = '#eb6834')
 COLS.GROUP = c(All = '#2a78d6', MSM = '#eb6834')
@@ -261,7 +273,11 @@ read.observed = function(name)
 }
 observed = read.observed('observed_headline_trends.csv')
 observed.prep = read.observed('observed_prep_to_need.csv')
-HEADLINE = unique(observed$headline)    # figure 11 panel names and order, as in figure 1
+# Figure 11 panel names and order: as in figure 1, with the two PrEP users panels after PrEP-to-need
+observed.users = read.observed('observed_prep_users.csv')
+HEADLINE = unique(observed$headline)
+HEADLINE = append(HEADLINE, unique(observed.users$headline), after = max(grep('^PrEP', HEADLINE)))
+observed = bind_rows(observed, observed.users)
 
 # 3. HELPERS: ADD UP CELLS AND SUMMARISE SIMULATIONS ----
 # sum.cells(): add up the cells of one saved array for a group -> year x sim
@@ -275,7 +291,12 @@ sum.cells = function(arr, sel = list())
         stop("This outcome has no '", paste(missing.dims, collapse = "', '"), "' breakdown")
     idx = lapply(names(dn), function(d) if (is.null(sel[[d]])) dn[[d]] else sel[[d]])
     x = do.call(`[`, c(list(arr), idx, list(drop = F)))
-    apply(x, c('year', 'sim'), sum)
+    # Same as apply(x, c('year', 'sim'), sum), ~10x faster: put year and sim first,
+    # flatten the other breakdowns into columns, add up each row
+    keep = match(c('year', 'sim'), names(dn))
+    x = aperm(x, c(keep, setdiff(seq_along(dn), keep)))
+    matrix(rowSums(matrix(x, nrow = dim(x)[1] * dim(x)[2])), nrow = dim(x)[1],
+           dimnames = dimnames(x)[1:2])
 }
 
 # value.of(): one outcome for a group -> year x sim
@@ -336,11 +357,15 @@ build.state = function(file)
     msm = list(sex = 'msm')
     m = function(headline, version, x) cbind(data.frame(state = state, headline = headline, version = version),
                                              summarise.sims(x))
+    # PrEP users as in the data: each simulation's users / its own 2019 users (NA if no model year 2019)
+    index.2019 = function(x) if ('2019' %in% rownames(x)) sweep(x, 2, x['2019', ], '/') else x * NA
     figure = bind_rows(
         m('PrEP-to-need, total', FIXED, prep.all$fixed),
         m('PrEP-to-need, total', SAME.YEAR, prep.all$same.year),
         m('PrEP-to-need, males', FIXED, prep.male$fixed),
         m('PrEP-to-need, males', SAME.YEAR, prep.male$same.year),
+        m('PrEP users, total (% of 2019)', FIXED, index.2019(value.of(users))),
+        m('PrEP users, males (% of 2019)', FIXED, index.2019(value.of(users, PREP.GROUPS$Male))),
         m('Viral suppression, diagnosed total', FIXED, value.of(o$suppression)),
         m('Viral suppression, diagnosed MSM', FIXED, value.of(o$suppression, msm)),
         m('Awareness of status, all', FIXED, value.of(o$awareness)),
@@ -376,16 +401,32 @@ if (!is.null(STATES.TO.USE))
 if (length(raw.files) == 0)
     stop("No saved model numbers in ", RAW.DIR, ". Run ehe26_jheem_extract.R first.")
 
-t0 = Sys.time()
-built = lapply(raw.files, build.state)
-model = bind_rows(lapply(built, `[[`, 'figure'))
-model.outcomes = bind_rows(lapply(built, `[[`, 'outcomes'))
-model.prep = bind_rows(lapply(built, `[[`, 'prep.groups'))
-model.info = bind_rows(lapply(built, `[[`, 'info'))
-rm(built)
-print(model.info)
-print(paste0("Built measures for ", nrow(model.info), " states in ",
-             round(as.numeric(Sys.time() - t0, units = 'secs')), " seconds"))
+# Fingerprint of everything the built measures depend on. If it matches the one saved with the
+# objects already in the environment, section 4 is skipped.
+#   Example: you change a figure below -> same fingerprint -> reused (seconds).
+#            you add a group to PREP.GROUPS or edit build.state() -> new fingerprint -> rebuilt.
+build.key = list(raw.files = raw.files, modified = file.mtime(raw.files),
+                 code = lapply(list(sum.cells, value.of, summarise.sims, build.state), deparse),
+                 settings = list(PREP.GROUPS, PREP.MEASURES, FIGURE12.OUTCOMES))
+already.built = REUSE.BUILT.MEASURES && exists('BUILT.KEY') && identical(BUILT.KEY, build.key) &&
+    all(sapply(c('model', 'model.outcomes', 'model.prep', 'model.info'), exists))
+
+if (already.built) {
+    print(paste0("Reusing measures already built in this session for ", nrow(model.info),
+                 " states (set REUSE.BUILT.MEASURES = F to rebuild)"))
+} else {
+    t0 = Sys.time()
+    built = lapply(raw.files, build.state)
+    model = bind_rows(lapply(built, `[[`, 'figure'))
+    model.outcomes = bind_rows(lapply(built, `[[`, 'outcomes'))
+    model.prep = bind_rows(lapply(built, `[[`, 'prep.groups'))
+    model.info = bind_rows(lapply(built, `[[`, 'info'))
+    rm(built)
+    BUILT.KEY = build.key
+    print(model.info)
+    print(paste0("Built measures for ", nrow(model.info), " states in ",
+                 round(as.numeric(Sys.time() - t0, units = 'secs')), " seconds"))
+}
 
 # 5. SAVE TABLES ----
 write.csv(model, file.path(OUT.DIR, 'jheem_baseline_by_state.csv'), row.names = F)
@@ -469,13 +510,16 @@ fig11 = ggplot() +
                              'Blue = expansion states, orange = non-expansion states, black = all states.'),
                       paste0('PrEP panels have a second JHEEM line (dotted): PrEP users / the model\'s PrEP need in the same year. ',
                              'Dashed = divided by the model\'s 2017-2018 need, like the observed line.'),
+                      paste0('PrEP users panels: 100 = the state\'s own 2019 number (data and JHEEM each indexed to their own 2019), ',
+                             'so they compare growth, not level. 150 = 50% more users than in 2019.'),
                       paste0('Where solid and dashed overlap, the model matches the data. After ', LAST.DATA.YEAR,
                              ' (light shading) the dashed line is the model\'s projection with no new interventions.'),
                       'Dashed vertical line = 2019 (EHE launch). Darker shading = 2020-2021 (COVID).')),
          caption = paste0('JHEEM baseline = "', SIMSET.FILE, '" simsets (', CALIBRATION.CODE,
                           '), no added interventions. Each state\'s value is its median across simulations.\n',
                           'PrEP-to-need (solid, dashed) = PrEP users / mean PrEP indications in 2017-2018 ',
-                          '(CDC for the data, the model\'s own for JHEEM). Dotted = PrEP users / the model\'s indications in the same year.')) +
+                          '(CDC for the data, the model\'s own for JHEEM). Dotted = PrEP users / the model\'s indications in the same year. ',
+                          'PrEP users: AIDSVu for the data.')) +
     theme_minimal(base_size = 11) +
     theme(legend.position = 'top', legend.justification = 'left', legend.box = 'vertical',
           legend.box.just = 'left', legend.key.width = unit(2.2, 'lines'),
@@ -483,7 +527,7 @@ fig11 = ggplot() +
           panel.grid.minor = element_blank(), strip.text = element_text(face = 'bold', hjust = 0)) +
     READ.STYLE
 
-ggsave(file.path(OUT.DIR, 'fig11_observed_vs_jheem_baseline.png'), fig11, width = 12, height = 12.4,
+ggsave(file.path(OUT.DIR, 'fig11_observed_vs_jheem_baseline.png'), fig11, width = 18, height = 14.5,
        dpi = 200, bg = 'white')
 
 # 7. FIGURE 12: HOW EACH RAW JHEEM OUTCOME EVOLVES ----
@@ -552,6 +596,9 @@ prep.summary = model.prep %>%
     filter(!is.na(median), state %in% states.used) %>%
     group_by(group, measure, year) %>%
     summarise(mid = median(median), p25 = quantile(median, 0.25), p75 = quantile(median, 0.75),
+              # typical state's 95% simulation interval: median across states of each state's
+              # 2.5th and 97.5th percentile across simulations (used for the figure 13 bands)
+              sim.lower = median(lower), sim.upper = median(upper),
               n = n(), .groups = 'drop') %>%
     filter(n >= 3)
 
@@ -579,7 +626,7 @@ observed.prep.lines = observed.prep %>%
 model.prep.lines = prep.summary %>%
     filter(group %in% names(PREP.COMPARE),
            measure %in% c('PrEP-to-need, fixed 2017-2018 need', 'PrEP-to-need, need of same year')) %>%
-    transmute(group, year, value = mid,
+    transmute(group, year, value = mid, lower = sim.lower, upper = sim.upper,
               source = ifelse(measure == 'PrEP-to-need, fixed 2017-2018 need',
                               'JHEEM, fixed 2017-2018 need', 'JHEEM, need of same year'))
 
@@ -592,10 +639,16 @@ fig13.data = bind_rows(observed.prep.lines, model.prep.lines) %>%
 
 fig13 = ggplot(fig13.data, aes(year, 100 * value, colour = source, linetype = source)) +
     time.bands() +
+    # bands do not inherit the line mappings (otherwise the line types get reassigned)
+    geom_ribbon(data = fig13.data %>% filter(!is.na(lower)), inherit.aes = F,
+                aes(year, ymin = 100 * lower, ymax = 100 * upper, fill = source, group = source),
+                alpha = 0.15, show.legend = F) +
     geom_line(linewidth = 1.1) +
     facet_wrap(~ group, ncol = 4) +
     scale_colour_manual(values = COLS.SOURCE, name = 'Median state:') +
-    scale_linetype_manual(values = c('solid', 'dashed', 'dotted'), name = 'Median state:') +
+    scale_fill_manual(values = COLS.SOURCE) +
+    scale_linetype_manual(values = setNames(c('solid', 'dashed', 'dotted'), names(COLS.SOURCE)),
+                          name = 'Median state:') +
     labs(x = NULL, y = 'PrEP users / people with a PrEP indication (%)',
          title = 'PrEP-to-need where the data allow a direct comparison: observed vs JHEEM',
          subtitle = how.to.read(
@@ -604,6 +657,8 @@ fig13 = ggplot(fig13.data, aes(year, 100 * value, colour = source, linetype = so
              read = c('Black solid = observed: PrEP users (AIDSVu) / CDC PrEP need in 2017-2018 (the data have need only for 2017-2018).',
                       'Blue dashed = JHEEM with the same definition: model PrEP users / the model\'s 2017-2018 need.',
                       'Orange dotted = JHEEM with the need of the same year. If orange falls below blue, the model\'s need grew.',
+                      paste0('Shaded bands = 95% interval across simulations for a typical state: the median across states of ',
+                             'each state\'s 2.5th and 97.5th percentiles. It shows model uncertainty, not the spread between states.'),
                       paste0('Lines = median state (', length(states.used), ' states with a JHEEM model). After ',
                              LAST.DATA.YEAR, ' (light shading) = model projection.'))),
          caption = 'Only groups with observed PrEP users AND PrEP need are shown. Observed need for age 55+ does not exist. Male = MSM + heterosexual men.') +
@@ -648,26 +703,98 @@ fig15.data = prep.summary %>%
     filter(measure == 'PrEP indications / 2017-2018 mean') %>%
     mutate(group = factor(group, levels = names(PREP.GROUPS)))
 
-fig15 = ggplot(fig15.data) +
-    time.bands() +
-    geom_hline(yintercept = 1, colour = 'grey30', linewidth = 0.5) +
-    geom_ribbon(aes(year, ymin = p25, ymax = p75), fill = '#2a78d6', alpha = 0.15) +
-    geom_line(aes(year, mid), colour = '#2a78d6', linewidth = 1.1) +
-    facet_wrap(~ group, ncol = 5) +
-    labs(x = NULL, y = 'PrEP indications / 2017-2018 mean',
-         title = 'JHEEM baseline: how the model\'s PrEP need changes compared with 2017-2018',
-         subtitle = how.to.read(
-             x.axis = 'calendar year.',
-             y.axis = 'the group\'s PrEP indications that year / its average in 2017-2018 (model output).',
-             read = c('1 (gray line) = same need as in 2017-2018. 1.3 = 30% more people with an indication; 0.8 = 20% fewer.',
-                      'The observed PrEP-to-need assumes this line stays at 1 (CDC only estimated need for 2017-2018).',
-                      paste0('Line = median state; band = middle half of states. After ', LAST.DATA.YEAR,
-                             ' (light shading) = model projection.'))),
-         caption = paste0('Model PrEP need is calibrated to CDC estimates for 2017-2018 only (loosely, CV 0.5); ',
-                          'other years follow the model\'s prep.indication trend (see the dictionary at the top).')) +
-    prep.theme()
+# Needs model years 2017-2018 in the saved numbers. 'noint' simsets start in 2025, so the table is
+# empty and the figure is skipped (ggplot cannot draw facets with no data).
+if (nrow(fig15.data) == 0) {
+    print(paste0("Figure 15 skipped: no model years 2017-2018 in the saved numbers (SIMSET.FILE = '",
+                 SIMSET.FILE, "'). Use 'baseline' extracts for this figure."))
+} else {
+    fig15 = ggplot(fig15.data) +
+        geom_hline(yintercept = 1, colour = 'grey30', linewidth = 0.5) +
+        geom_ribbon(aes(year, ymin = p25, ymax = p75), fill = '#2a78d6', alpha = 0.15) +
+        geom_line(aes(year, mid), colour = '#2a78d6', linewidth = 1.1) +
+        facet_wrap(~ group, ncol = 5) +
+        labs(x = NULL, y = 'PrEP indications / 2017-2018 mean',
+             title = 'JHEEM baseline: how the model\'s PrEP need changes compared with 2017-2018',
+             subtitle = how.to.read(
+                 x.axis = 'calendar year.',
+                 y.axis = 'the group\'s PrEP indications that year / its average in 2017-2018 (model output).',
+                 read = c('1 (gray line) = same need as in 2017-2018. 1.3 = 30% more people with an indication; 0.8 = 20% fewer.',
+                          'The observed PrEP-to-need assumes this line stays at 1 (CDC only estimated need for 2017-2018).',
+                          paste0('Line = median state; band = middle half of states. After ', LAST.DATA.YEAR,
+                                 ' = model projection.'))),
+             caption = paste0('Model PrEP need is calibrated to CDC estimates for 2017-2018 only (loosely, CV 0.5); ',
+                              'other years follow the model\'s prep.indication trend (see the dictionary at the top).')) +
+        prep.theme()
 
-ggsave(file.path(OUT.DIR, 'fig15_prep_need_vs_2017_2018.png'), fig15, width = 13, height = 9.5,
-       dpi = 200, bg = 'white')
+    ggsave(file.path(OUT.DIR, 'fig15_prep_need_vs_2017_2018.png'), fig15, width = 13, height = 9.5,
+           dpi = 200, bg = 'white')
+}
 
-print(paste0("Saved tables and figures 11-15 to ", OUT.DIR))
+# 8d. Figure 16: the two PrEP-to-need denominators compared across states, in FIGURE16.YEARS
+#   One point = one state (its median across simulations), group 'All'.
+#   X = PrEP users / need of the same year. Y = PrEP users / the 2017-2018 need.
+#   Correlation = Pearson r across states, one per year (95% CI from cor.test).
+fig16.data = model.prep %>%
+    filter(group == 'All', state %in% states.used, year %in% FIGURE16.YEARS,
+           measure %in% names(COLS.DENOMINATOR)) %>%
+    select(state, year, measure, median) %>%
+    pivot_wider(names_from = measure, values_from = median) %>%
+    rename(fixed = `PrEP-to-need, fixed 2017-2018 need`, same.year = `PrEP-to-need, need of same year`) %>%
+    filter(!is.na(fixed), !is.na(same.year)) %>%
+    left_join(expansion.by.state, by = 'state')
+
+# Needs model years 2017-2018 (for the fixed denominator), as figure 15
+if (nrow(fig16.data) == 0) {
+    print(paste0("Figure 16 skipped: no model years 2017-2018 in the saved numbers (SIMSET.FILE = '",
+                 SIMSET.FILE, "'). Use 'baseline' extracts for this figure."))
+} else {
+    fig16.cor = fig16.data %>%
+        group_by(year) %>%
+        filter(n() >= 4) %>%                    # cor.test needs 4+ states for a 95% CI
+        summarise(n = n(), test = list(cor.test(same.year, fixed)), .groups = 'drop') %>%
+        mutate(r = sapply(test, function(t) unname(t$estimate)),
+               r.lower = sapply(test, function(t) t$conf.int[1]),
+               r.upper = sapply(test, function(t) t$conf.int[2]),
+               p = sapply(test, function(t) t$p.value)) %>%
+        select(-test)
+    print(fig16.cor)
+    write.csv(fig16.cor, file.path(OUT.DIR, 'prep_to_need_denominator_correlation.csv'), row.names = F)
+
+    # Panel title = year + its correlation
+    fig16.data = fig16.data %>%
+        inner_join(fig16.cor, by = 'year') %>%
+        mutate(panel = sprintf('%d\nPearson r = %.2f (95%% CI %.2f to %.2f), %d states',
+                               year, r, r.lower, r.upper, n))
+
+    fig16 = ggplot(fig16.data, aes(100 * same.year, 100 * fixed)) +
+        geom_abline(slope = 1, intercept = 0, colour = 'grey60', linetype = 'dashed', linewidth = 0.4) +
+        geom_smooth(method = 'lm', formula = y ~ x, se = F, colour = 'grey30', linewidth = 0.6) +
+        geom_point(aes(colour = expansion), size = 2.4) +
+        geom_text(aes(label = state), size = 2.6, vjust = -0.9, colour = 'grey30') +
+        facet_wrap(~ panel, ncol = 3, scales = 'free') +
+        scale_colour_manual(values = COLS.EXPANSION, name = 'Medicaid:') +
+        labs(x = 'PrEP users / need of the same year (%)',
+             y = 'PrEP users / 2017-2018 need (%)',
+             title = 'JHEEM baseline: PrEP-to-need with the two denominators, by state',
+             subtitle = how.to.read(
+                 x.axis = 'PrEP-to-need using the model\'s PrEP need in the same year (percent).',
+                 y.axis = 'PrEP-to-need using the model\'s 2017-2018 need, as in the observed data (percent).',
+                 read = c(paste0('One point = one state (its median across simulations), everyone (group "All"). ',
+                                 'One panel per year; each panel has its own scale.'),
+                          'Panel title = Pearson correlation across states. Solid gray line = straight-line fit.',
+                          paste0('Dashed gray line = equal values. Above it = the model\'s need in that year is larger ',
+                                 'than in 2017-2018, so the fixed denominator gives a higher ratio.'),
+                          'High r = the two denominators rank states the same way, even if the levels differ.')),
+             caption = 'Correlation: cor.test (Pearson), 95% CI by Fisher z-transform.') +
+        theme_minimal(base_size = 11) +
+        theme(legend.position = 'top', legend.justification = 'left',
+              plot.caption = element_text(hjust = 0, colour = 'grey30', size = 9),
+              panel.grid.minor = element_blank(), strip.text = element_text(face = 'bold', hjust = 0)) +
+        READ.STYLE
+
+    ggsave(file.path(OUT.DIR, 'fig16_prep_to_need_denominators_by_state.png'), fig16, width = 15, height = 7,
+           dpi = 200, bg = 'white')
+}
+
+print(paste0("Saved tables and figures 11-16 to ", OUT.DIR))

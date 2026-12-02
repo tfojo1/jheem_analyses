@@ -36,10 +36,10 @@ simset = retrieve.simulation.set(version = 'ehe',
                                  location = 'C.12580',
                                  calibration.code = 'final.ehe',
                                  n.sim = 100)
-simset = simset$thin(n = 2) # 50 sims
+# simset = simset$thin(n = 2) # 50 sims
 
 # 2. RUN NO INTERVENTION FROM 2026 -> R CRASHES HERE ----
 noint = get.null.intervention()
 sim.noint = noint$run(simset, start.year = 2026, end.year = 2035)
-
+simplot(sim.noint,"incidence")
 print("No crash: the bug is fixed")
