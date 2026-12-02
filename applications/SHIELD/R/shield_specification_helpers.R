@@ -1280,12 +1280,26 @@ get.prp.prenatal.care.functional.form = function(specification.metadata,trimeste
     # cashed object from input_prenatal_prior_wonder
     prenatal.care.prior = get.cached.object.for.version(name = paste0("prenatal.care.initiation.",trimester,".prior"),
                                                         version = specification.metadata$version)
-    # we use a max 90% but this is really capping the first-trimester care 
-    # if we want to ensure a structural floor on late/no care (~7%) we need to add lower cap to each trimester
-    prenatal.care.functional.form = create.logistic.linear.functional.form(intercept = prenatal.care.prior$intercepts - log(0.9), #The GLM gives you an intercept on the standard logit scale assuming max = 1.0. When you set max = 0.9, the function output at the same intercept value is scaled down by 0.9, so you need to inflate the intercept to recover the same probability. The code subtracts log(0.9) ≈ −(−0.105) = adds 0.105 to the logit-scale intercept
+    # The curve is capped: P(t) = max / (1 + exp(-(intercept + slope * (t - anchor.year))))
+    # 1. With max = 0.9, at least 10% of births never start care in this trimester (for the second and
+    #    third trimester: 10% of those who had not started yet).
+    # 2. New priors carry $max: they were fitted on P / max in inputs/input_cache_prenatal_prior_from_wonder.R,
+    #    so the intercepts and slopes are used as they are. This is exact.
+    # 3. Older priors have no $max: they were fitted on P with no cap. For those the old shift is kept
+    #    (intercept - log(0.9)), which is only close for small proportions. Re-save the priors to remove it.
+    if (!is.null(prenatal.care.prior$max)) {
+        prenatal.max        <- prenatal.care.prior$max
+        prenatal.intercepts <- prenatal.care.prior$intercepts
+    } else {
+        warning("The cached prenatal care prior for the ", trimester, " has no 'max': using the old approximate ",
+                "intercept shift. Rerun inputs/input_cache_prenatal_prior_from_wonder.R to re-save it.")
+        prenatal.max        <- 0.9
+        prenatal.intercepts <- prenatal.care.prior$intercepts - log(0.9)
+    }
+    prenatal.care.functional.form = create.logistic.linear.functional.form(intercept = prenatal.intercepts,
                                                                            slope = prenatal.care.prior$slopes,
                                                                            anchor.year = prenatal.care.prior$anchor.year,
-                                                                           max = 0.9, #The function becomes: P(t) = 0.9 / (1 + exp(−(α + β · t))) instead of 1.0 in the denominator. This is a structural assumption that at least ~10% of births will never receive prenatal care in this trimester, regardless of trends.
+                                                                           max = prenatal.max,
                                                                            parameters.are.on.logit.scale = T)
     prenatal.care.functional.form
 }

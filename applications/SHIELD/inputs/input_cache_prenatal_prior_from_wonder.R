@@ -17,6 +17,17 @@ library(ggplot2)
 library(dplyr)
 source("../jheem_analyses/applications/SHIELD/shield_specification.R")
 
+# Settings ----
+# 1. PRENATAL.CARE.MAX: the model caps each trimester curve at this value:
+#      P(t) = max / (1 + exp(-(intercept + slope * (t - anchor.year))))
+#    The fit is done on P / max, so the saved intercepts and slopes already describe the capped
+#    curve, and the model uses them as they are (get.prp.prenatal.care.functional.form in
+#    R/shield_specification_helpers.R reads max from the saved object).
+# 2. LAST.FIT.YEAR: with filter.covid = T, only years up to this one are used (2020 on is left out).
+#    The same filter is used to check the models and to save the final one.
+PRENATAL.CARE.MAX <- 0.9
+LAST.FIT.YEAR     <- 2019
+
 
 # Clean CDC Wonder data ----
 
@@ -43,9 +54,12 @@ reshapeData<-function(q1,q2,q3,q0,denom){
 
 ## get.prenatal.cache ----
 #Fitting alternative models and returning intercepts/slopes -----
-get.prenatal.cache = function(df,  model ){
+get.prenatal.cache = function(df,  model, max = PRENATAL.CARE.MAX ){
   library(splines)
-  
+
+  # fit on the capped scale: P / max (kept below 1 to avoid infinite values in the logit)
+  df$P <- pmin(df$P / max, 0.99)
+
   if(model=="fully.interacted"){
     fit = glm(P ~ year + age + race +
                 year:age + year:race +
@@ -80,7 +94,8 @@ get.prenatal.cache = function(df,  model ){
   dimnames(intercepts) = dimnames(slopes) = dim.names
   rv = list(intercepts=intercepts,
             slopes=slopes,
-            anchor.year=2016)
+            anchor.year=2016,
+            max=max)   # the cap the intercepts and slopes were fitted for
   rv
 }
 
@@ -111,14 +126,16 @@ check.model.performance<-function(df,
                                   selected.model,
                                   filter.covid=F){
   sd<-as.data.frame(df)
+  # second and third trimester are fitted as shares of those who had not started care yet,
+  # because that is what the model elements are (see the comment at the top)
   if(trimester == 'first.trimester') df$P <- df$p1
-  else if (trimester == 'second.trimester')  df$P <- df$p2
-  else if (trimester == 'third.trimester')  df$P <- df$p3
+  else if (trimester == 'second.trimester')  df$P <- df$p2.exc
+  else if (trimester == 'third.trimester')  df$P <- df$p3.exc
   else stop("trimester must be 1st, 2nd, or 3rd")
   #
   df$P[df$P>0.99]<-0.99 #to avoid infinite values in the logit
   # Filter to pre-covid?
-  if (filter.covid) df<-df%>%filter(year<2020) 
+  if (filter.covid) df<-df%>%filter(year<=LAST.FIT.YEAR)
   # set the anchor year
   anchor.year = 2016
   df$year = df$year-anchor.year
@@ -130,7 +147,8 @@ check.model.performance<-function(df,
   functional.form = create.logistic.linear.functional.form(intercept = prior$intercepts,
                                                            slope = prior$slopes,
                                                            anchor.year = anchor.year,
-                                                           parameters.are.on.logit.scale = T)  
+                                                           max = prior$max,   # same capped curve as the model
+                                                           parameters.are.on.logit.scale = T)
   ages<-names(table(df$age));ages
   races<-names(table(df$race));races
   dim.names = list(age=ages, race=races)
@@ -220,14 +238,16 @@ cache.final.prior<-function(df,
                             trimester,
                             selected.model,
                             filter.covid=F){
+  # second and third trimester are fitted as shares of those who had not started care yet,
+  # because that is what the model elements are (see the comment at the top)
   if(trimester == 'first.trimester') df$P <- df$p1
-  else if (trimester == 'second.trimester')  df$P <- df$p2
-  else if (trimester == 'third.trimester')  df$P <- df$p3
+  else if (trimester == 'second.trimester')  df$P <- df$p2.exc
+  else if (trimester == 'third.trimester')  df$P <- df$p3.exc
   else stop("trimester must be 1st, 2nd, or 3rd")
   #
   df$P[df$P>0.99]<-0.99 #to avoid infinite values in the logit
-  # Filter to pre-covid?
-  if (filter.covid) df<-df%>%filter(year<=2020) 
+  # Filter to pre-covid? (same filter as check.model.performance)
+  if (filter.covid) df<-df%>%filter(year<=LAST.FIT.YEAR)
   # set the anchor year
   anchor.year = 2016
   df$year = df$year-anchor.year

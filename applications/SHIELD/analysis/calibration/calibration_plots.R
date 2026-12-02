@@ -5,7 +5,7 @@
 # across all 10 cities using plot.calib.comparison() and plot.calib.location()
 # ****************************************************************************************************
 source('../jheem_analyses/commoncode/locations_of_interest.R')
-source("../jheem_analyses/applications/SHIELD/shield_specification.R")
+# source("../jheem_analyses/applications/SHIELD/shield_specification.R")
 source('../jheem_analyses/applications/SHIELD/analysis/calibration/calibration_helper_functions.R')
 
 #options: if the results are saved locally, we can change the root.dir
@@ -22,10 +22,7 @@ get.jheem.root.directory()
 # }
 
 calibration.codes <- c(
-    "calib.10.20.stage1",
-    "calib.10.19.stage1",
-    "calib.10.15.stage1"
-)
+    "calib.v2.11.25.s0" )
 
 # for (x in SHIELD.TEN.MSAS) {print(get.calibration.progress("shield",x,"calib.6.16.stage2.az"))}
 

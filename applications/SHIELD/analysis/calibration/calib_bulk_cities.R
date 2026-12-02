@@ -27,11 +27,30 @@
 #      reading in the other workers and adds little to the total.
 #
 # USAGE
-#   1. Set ROOT, CALIB.CODE, N.SIM and N.CORES in the settings block.
-#   2. Run from the folder that holds jheem_analyses (same as the other calibration scripts).
-#   3. Run step 1 once, then rerun steps 2 and 3 as needed.
-#   4. To remake the stage-0 plots after changing them, use replot.stage0() at the end of step 1.
-#      It reads the saved last-20 files, not the full simsets.
+#   Settings:
+#       Set CALIB.CODE, N.SIM and N.CORES in the settings block (N.CORES = 12 on a shield server).
+#       ROOT needs no change: it is the NAS share on the Mac and on the shield servers.
+#
+#   Launch over SSH from inside jheem_analyses (survives logout; runs steps 1, 2 and 3):
+#       nohup Rscript applications/SHIELD/analysis/calibration/calib_bulk_cities.R > /home/jheem-shared/logs/calib_bulk_cities.out 2>&1 &
+#
+#   Monitor:
+#       ls /mnt/jheem_nas_share/shield/calibrationPlots/<CALIB.CODE>/extracts/*_ps.rds | wc -l   # cities done
+#       tail -f /home/jheem-shared/logs/calib_bulk_cities.out                                    # table prints at the end
+#
+#   Kill the run (the workers go with it):
+#       pkill -u pkasaie1 -f calib_bulk_cities
+#       Launching again picks up where it stopped.
+#
+#   Test one city first, in R from inside jheem_analyses (loads settings and functions only):
+#       lines <- readLines("applications/SHIELD/analysis/calibration/calib_bulk_cities.R")
+#       eval(parse(text = lines[1:(grep("^## build the job list", lines) - 1)]))
+#       system.time(status <- extract.one("C.42660")); status   # want "done"
+#
+#   Remake the stage-0 plots after changing them (reads the last-20 files, not the full simsets):
+#       same two lines as the test, then replot.stage0()
+#
+#   Run from inside jheem_analyses: the source() lines use ../jheem_analyses/ paths.
 #
 # OUTPUT
 #   <ROOT>/shield/calibrationPlots/<CALIB.CODE>/
