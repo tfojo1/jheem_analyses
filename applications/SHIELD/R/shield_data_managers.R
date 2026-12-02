@@ -5,8 +5,15 @@
 SHIELD.DATA.MANAGER.FILES <- c(census = "census.manager.rdata",
                                syphilis = "syphilis.manager.rdata")
 
-# list(census = <release or NULL>, syphilis = <release>), where NULL means
-# "unpinned": census then loads the promoted census (census-manager-latest).
+# list(census = <release or NULL>, syphilis = <release or NULL>). Each manager
+# names either a dated release (for example syphilis-manager-v2026.10.09) or
+# latest, written "latest", "<name>-manager-latest" or (older) "unpinned".
+# NULL means latest: the loader follows the manager's promoted release, and
+# the data binding records the release it resolved to. A calibration that
+# may feed a paper pins dated releases at its start, so every stage uses the
+# same data.
+SHIELD.LATEST.RELEASE <- c("latest", "unpinned")
+
 shield.declared.data.managers <- function(path) {
     error.prefix <- paste0("Cannot read ", basename(path), ": ")
     if (!file.exists(path)) stop(error.prefix, "the file does not exist", call. = FALSE)
@@ -28,15 +35,13 @@ shield.declared.data.managers <- function(path) {
             stop(error.prefix, "'", name, "' must be ", SHIELD.DATA.MANAGER.FILES[[name]], call. = FALSE)
         }
         if (!nzchar(rows$release[[i]])) stop(error.prefix, "'", name, "' has no release", call. = FALSE)
-        declared[name] <- list(if (identical(rows$release[[i]], "unpinned")) NULL else rows$release[[i]])
+        release <- rows$release[[i]]
+        follows.latest <- release %in% c(SHIELD.LATEST.RELEASE, paste0(name, "-manager-latest"))
+        declared[name] <- list(if (follows.latest) NULL else release)
     }
     missing <- setdiff(names(SHIELD.DATA.MANAGER.FILES), names(declared))
     if (length(missing) > 0L) {
         stop(error.prefix, "it does not list ", paste(missing, collapse = " or "), call. = FALSE)
-    }
-    if (is.null(declared$syphilis)) {
-        stop(error.prefix, "syphilis is unpinned; name a dated release such as ",
-             "syphilis-manager-v2026.10.09", call. = FALSE)
     }
     declared[names(SHIELD.DATA.MANAGER.FILES)]
 }
