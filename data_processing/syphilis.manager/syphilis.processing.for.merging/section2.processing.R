@@ -126,6 +126,18 @@ data.manager$register.outcome(
         units = '%',
         description = "Proportion Male PS Syphilis Diagnoses Among MSM"), denominator.outcome = 'denominator.for.prop.male.ps.diag.among.msm')
 
+#Register Metadata fields for Detailed Source Info
+
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "author")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "year")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "access.date")
+
 
 #Register Sources:
 data.manager$register.parent.source('NHSS', full.name = 'National HIV Surveillance System', short.name= "NHSS") #parent

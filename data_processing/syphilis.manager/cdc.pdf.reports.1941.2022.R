@@ -52,6 +52,10 @@ for (data in syphilis.1941.2022.put) {
     data = data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/11/2022-STI-Surveillance-Report-PDF.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }

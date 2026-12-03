@@ -141,6 +141,18 @@ data.manager$register.outcome(
         units = '%',
         description = "Completeness of Female Population Age 15-44 - - Denominator for Fertility Rate"), denominator.outcome = 'population')
 
+#Register Metadata fields for Detailed Source Info
+
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "author")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "year")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "access.date")
+
 #Register Sources:
 data.manager$register.parent.source('NVSS', full.name = 'National Vital Statistics System', short.name= "NVSS")
 data.manager$register.parent.source('NCHS', full.name = 'National Center for Health Statistics', short.name= "NCHS")

@@ -2,6 +2,8 @@
 #The purpose of this is to capture more data used to calculate
 #The proportion of msm with ps.syphilis diagnoses
 
+#The NY data is from an MMWR report but the Georgia data is from a journal.
+
 #==================================================================
 #Read in Data 
 #==================================================================
@@ -32,14 +34,32 @@ for (file in mmwr.files) {
 
 #==================================================================
 #Clean
+
+#Splitting up by location so source info in put statement
+#will correctly line with each MMWR 
 #==================================================================
 
-mmwr.data.clean = lapply(mmwr.data, function(file){
+new.york.mmwr.data.clean = lapply(mmwr.data, function(file){
     
     data=file[["data"]]
     filename = file[["filename"]]
     
     data$year = as.character(data$year)
+    data = subset(data, data$location == "NY")
+    
+    data= as.data.frame(data)
+    
+    list(filename, data)
+})
+
+georgia.mmwr.data.clean = lapply(mmwr.data, function(file){
+    
+    data=file[["data"]]
+    filename = file[["filename"]]
+    
+    data$year = as.character(data$year)
+    
+    data = subset(data, data$location == "GA")
     
     data= as.data.frame(data)
     
@@ -48,17 +68,37 @@ mmwr.data.clean = lapply(mmwr.data, function(file){
 
 
 #==================================================================
-#Put
+#Put 
 #==================================================================
 
-mmwr.data.clean.put = lapply(mmwr.data.clean, `[[`, 2)
 
-for (data in mmwr.data.clean.put) {
+new.york.mmwr.data.clean.put = lapply(new.york.mmwr.data.clean, `[[`, 2)
+
+for (data in new.york.mmwr.data.clean.put) {
 data.manager$put.long.form(
     data = data,
     ontology.name = 'mmwr',
     source = 'mmwr',
-    url = 'https://www.gapha.org/wp-content/uploads/2016/08/93-Syphilis-in-Georgia-2009-2014.pdf',
-    details = 'MMWR Data Tables')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2002",
+        access.date= "07-20-26",
+        url = "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5138a1.htm",
+        details = "	Data from MMWR. This data was pulled manually to provide additional datapoints used to calculate the proportion of MSM with ps syphilis diagnoses."))
+}
+
+georgia.mmwr.data.clean.put = lapply(georgia.mmwr.data.clean, `[[`, 2)
+
+for (data in georgia.mmwr.data.clean.put) {
+    data.manager$put.long.form(
+        data = data,
+        ontology.name = 'mmwr',
+        source = 'mmwr',
+        metadata = list(
+            author = "Moore, Kathryn; Parker, Leonardo; Wells, Joy",
+            year = "2016",
+            access.date= "07-20-26",
+            url = "https://digitalcommons.georgiasouthern.edu/jgpha/vol6/iss1/35",
+            details = "This data was pulled manually to provide additional datapoints used to calculate the proportion of MSM with ps syphilis diagnoses."))
 }
 

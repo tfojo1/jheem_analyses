@@ -170,6 +170,10 @@ for (data in last.msa.files.clean.put) {
         data = data,
         ontology.name = 'cdc.pdf.report',
         source = 'cdc.sti.surveillance.reports',
-        url = 'https://www.cdc.gov/sti-statistics/index.html',
-        details = 'CDC STI Surveillance Reports')
+        metadata = list(
+            author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+            year = "1997-2023",
+            access.date= "6-22-26",
+            url = "https://stacks.cdc.gov/view/cdc/255132",
+            details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }

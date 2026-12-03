@@ -163,6 +163,18 @@ data.manager$register.ontology(
         risk=c('msm', 'heterosexual')
     ))
 
+#Register Metadata fields for Detailed Source Info
+
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "author")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "year")
+register.data.metadata.field(
+    data.manager = data.manager,
+    name = "access.date")
+
 #Codes:
 source('data_processing/syphilis.manager/section4_proportion.tested.for.hiv_state_weighted.R') #This is used for state level proportion.tested.for.hiv; creates dataframe for proportion.msm
 source('data_processing/syphilis.manager/section4_proportion.tested.for.hiv_msa_weighted.R') #This is used for msa level proportion.tested.for.hiv; creates dataframe for proportion.msm

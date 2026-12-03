@@ -198,8 +198,12 @@ for (data in pdf.reports.by.sex.clean.put) {
         data = data,
         ontology.name = 'cdc.pdf.report',
         source = 'cdc.sti.surveillance.reports',
-        url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-        details = 'CDC STI Surveillance Reports')
+        metadata = list(
+            author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+            year = "1997-2023",
+            access.date= "6-22-26",
+            url = "https://stacks.cdc.gov/view/cdc/255132",
+            details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
 }
 
 
@@ -259,8 +263,13 @@ data.manager$put.long.form(
     data = msm.data,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive.  We took data from these reports
+        and used it to calcuate the prop.male.ps.diag.among.msm as = (msm.only/denominator.for.prop.male.ps.diag.among.msm)"))
 
 #==================================================================
 #Update for 7-20-26
