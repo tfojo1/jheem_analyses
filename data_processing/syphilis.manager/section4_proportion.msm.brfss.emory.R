@@ -80,8 +80,8 @@ for (data in msm.state.age) {
 #===============================================================================
 surveillance.manager = load.data.manager(name="surveillance.manager", file="Q:/data_managers/surveillance.manager.rdata")
 
-
-emory_sex = as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory$emory$year__location__sex)%>%
+#Pull 2011
+emory_sex_2011 = as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory$emory$year__location__sex)%>%
 rename(value = Freq)%>%
   mutate(year = as.character(year))%>%
   mutate(location = as.character(location))%>%
@@ -89,21 +89,36 @@ rename(value = Freq)%>%
   mutate(value = as.numeric(value))%>%
   mutate(outcome = "proportion.msm")%>%
   filter(location != "51515")%>% #Removed this from the locations package March 2025%>%
-select(-sex)%>%
-    filter(!is.na(value))%>%
-    mutate(outcome = ifelse(year == "2020", "proportion.msm.last.year", outcome),#Make separate outcomes for each year of emory estimates
-           year = ifelse(year == "2013", "2011", year)) #Parastu wanted this year change to represent the midpoint of this estimate range
+    select(-sex)%>%
+    filter(!is.na(value))
     
-
+#Pull 2020
+emory_sex_2020 = as.data.frame.table(surveillance.manager$data$proportion.msm.last.year$estimate$emory$emory$year__location__sex)%>%
+    rename(value = Freq)%>%
+    mutate(year = as.character(year))%>%
+    mutate(location = as.character(location))%>%
+    mutate(sex = as.character(sex))%>%
+    mutate(value = as.numeric(value))%>%
+    mutate(outcome = "proportion.msm.last.year")%>%
+    filter(location != "51515")%>% #Removed this from the locations package March 2025%>%
+    select(-sex)%>%
+    filter(!is.na(value))
 
 
 #Emory Put
   data.manager$put.long.form(
-    data = emory_sex,
+    data = emory_sex_2011,
     ontology.name = 'emory',
     source = 'emory',
     url = 'https://prismhealth.emory.edu/estimating-the-population-sizes-of-men-who-have-sex-with-men-in-us-states-and-counties-using-data-from-the-american-community-survey/',
     details = 'Emory University MSM Research from American Community Survey')
+  
+  data.manager$put.long.form(
+      data = emory_sex_2020,
+      ontology.name = 'emory',
+      source = 'emory',
+      url = 'https://prismhealth.emory.edu/estimating-the-population-sizes-of-men-who-have-sex-with-men-in-us-states-and-counties-using-data-from-the-american-community-survey/',
+      details = 'Emory University MSM Research from American Community Survey')
   
 
 # Adding Proportion MSM at National Level (For Emory and BRFSS) -----------
