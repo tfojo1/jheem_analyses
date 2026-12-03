@@ -92,11 +92,20 @@ if (grepl("sex", filename)) {
     
 })
 
+# Separate Out Locations so Put Statement will have correct source Info --------
+
+state.health.dept.data.clean.split = split(
+    state.health.dept.data.clean,
+    sub("\\.state_.*$", "", names(state.health.dept.data.clean))
+)
+
+
 # Put ---------------------------------------------------------------------
 
-state.health.dept.data.clean.put = lapply(state.health.dept.data.clean, `[[`, 2)  
+#Washington:
+washington.put = lapply(state.health.dept.data.clean.split$washington, `[[`, 2)  
 
-for (data in state.health.dept.data.clean.put) {
+for (data in washington.put) {
 
     data.manager$put.long.form(
         data = data,
@@ -104,8 +113,72 @@ for (data in state.health.dept.data.clean.put) {
         source = 'lhd',
         dimension.values.to.distribute = list(age = 'Unknown Age years'), #don't need to redistribute race bc i put it all in other
         dimension.values = list(),
-        url = 'na',
-        details = 'Data pulled from State Health Department websites')
+        metadata = list(
+            author = "Washington State Department of Health",
+            year = "2017-2024",
+            access.date= "07-01-26",
+            url = "https://doh.wa.gov/you-and-your-family/illness-and-disease-z/sexually-transmitted-infections-sti",
+            details = "This data was manually pulled from the health department websites."))
+}
+
+#Florida:
+
+florida.put = lapply(state.health.dept.data.clean.split$florida, `[[`, 2)  
+
+for (data in florida.put) {
+    
+    data.manager$put.long.form(
+        data = data,
+        ontology.name = 'state.health.dept',
+        source = 'lhd',
+        dimension.values.to.distribute = list(age = 'Unknown Age years'), #don't need to redistribute race bc i put it all in other
+        dimension.values = list(),
+        metadata = list(
+            author = "Florida Department of Health Bureau of Communicable Diseases",
+            year = "2006-2024",
+            access.date= "07-01-26",
+            url = "https://www.flhealthcharts.gov/ChartsDashboards/rdPage.aspx?rdReport=STD.Dataviewer&rdRequestForwarding=Form",
+            details = "This data was manually pulled from the health department dashboard."))
+}
+
+#New York:
+
+new.york.put = lapply(state.health.dept.data.clean.split$new.york, `[[`, 2)  
+
+for (data in new.york.put) {
+    
+    data.manager$put.long.form(
+        data = data,
+        ontology.name = 'state.health.dept',
+        source = 'lhd',
+        dimension.values.to.distribute = list(age = 'Unknown Age years'), 
+        dimension.values = list(),
+        metadata = list(
+            author = "New York State Department of Health",
+            year = "2021-2024",
+            access.date= "07-01-26",
+            url = "https://www.health.ny.gov/statistics/diseases/communicable/std/",
+            details = "This data was manually pulled from the health department websites."))
+}
+
+#Texas:
+
+texas.put = lapply(state.health.dept.data.clean.split$texas, `[[`, 2)  
+
+for (data in texas.put) {
+    
+    data.manager$put.long.form(
+        data = data,
+        ontology.name = 'state.health.dept',
+        source = 'lhd',
+        dimension.values.to.distribute = list(age = 'Unknown Age years'), #don't need to redistribute race bc i put it all in other
+        dimension.values = list(),
+        metadata = list(
+            author = "Texas Department of State Health Services",
+            year = "2015-2024",
+            access.date= "07-01-26",
+            url = "https://healthdata.dshs.texas.gov/dashboard/diseases/sexually-transmitted-diseases",
+            details = "This data was manually pulled from the health department websites."))
 }
 
 
@@ -205,8 +278,12 @@ for (data in ca.dept.data.clean.put) {
         source = 'lhd',
         dimension.values.to.distribute = list(age = 'unknown age years'), #don't need to redistribute race bc i put it all in other
         dimension.values = list(),
-        url = 'na',
-        details = 'Data pulled from State Health Department websites')
+        metadata = list(
+            author = "California Department of Public Health",
+            year = "2019-2024",
+            access.date= "07-01-26",
+            url = "https://www.cdph.ca.gov/Programs/CID/DCDC/Pages/STD-Data.aspx",
+            details = "This is for data manually pulled from health department websites.  The CA reports are from PDF reports that are available for download from the link."))
 }
 
 

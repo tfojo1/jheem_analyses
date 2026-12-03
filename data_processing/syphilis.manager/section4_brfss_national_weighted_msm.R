@@ -190,8 +190,12 @@ for (data in msm.state.total) {
     data = data,
     ontology.name = 'brfss.msm',
     source = 'brfss',
-    url = 'https://www.cdc.gov/brfss/index.html',
-    details = 'Behavioral Risk Factor Surveillance System')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2013-2024",
+        access.date= "08-21-25",
+        url = "https://www.cdc.gov/brfss/index.html",
+        details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 ##BRFSS MSM State- RACE
@@ -203,8 +207,12 @@ for (data in msm.state.race) {
     data = data,
     ontology.name = 'brfss.msm',
     source = 'brfss',
-    url = 'https://www.cdc.gov/brfss/index.html',
-    details = 'Behavioral Risk Factor Surveillance System')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2013-2024",
+        access.date= "08-21-25",
+        url = "https://www.cdc.gov/brfss/index.html",
+        details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 ##BRFSS MSM State-AGE
@@ -216,6 +224,10 @@ for (data in msm.state.age) {
     data = data,
     ontology.name = 'brfss.msm',
     source = 'brfss',
-    url = 'https://www.cdc.gov/brfss/index.html',
-    details = 'Behavioral Risk Factor Surveillance System')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention",
+        year = "2013-2024",
+        access.date= "08-21-25",
+        url = "https://www.cdc.gov/brfss/index.html",
+        details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }

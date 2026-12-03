@@ -182,7 +182,7 @@ source('data_processing/syphilis.manager/section4_proportion.tested.for.hiv_msa_
 source('data_processing/syphilis.manager/section4_proportion.msm.brfss.emory.R')#Calculates proportion.msm from BRFSS and Emory
 source('data_processing/syphilis.manager/section4_brfss_national_weighted_tested.R') #This is used for national level proportion.tested.for.hiv
 
-source('data_processing/syphilis.manager/section4_brfss_national_weighted_msm.R') #This is used for national level proportion.msm
+#source('data_processing/syphilis.manager/section4_brfss_national_weighted_msm.R') #This is used for national level proportion.msm
 source('data_processing/syphilis.manager/section4_nhbs.testing.tables.R') #This is used for proportion.tested.for.hiv.high.risk (and syphilis)
 
 #Save:

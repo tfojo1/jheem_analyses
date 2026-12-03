@@ -80,8 +80,12 @@ for (data in national.total.num) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 #==============================================================================
@@ -137,8 +141,12 @@ for (data in national.sex.num) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 
@@ -197,8 +205,12 @@ for (data in national.age.num) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 #==============================================================================
 
@@ -249,8 +261,12 @@ for (data in national.race.num) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 #==============================================================================
@@ -285,8 +301,12 @@ for (data in national.total.denom) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 #==============================================================================
@@ -323,8 +343,12 @@ for (data in national.sex.denom) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 #==============================================================================
@@ -359,8 +383,12 @@ for (data in national.age.denom) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 #==============================================================================
 
@@ -394,8 +422,12 @@ for (data in national.race.denom) {
         ontology.name = 'brfss.shield',
         source = 'brfss',
         dimension.values = list(),
-        url = 'https://www.cdc.gov/brfss/index.html',
-        details = 'Behavioral Risk Factor Surveillance System')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Data by MSA is for 2014-2024.  Data by state is 2013-2024."))
 }
 
 

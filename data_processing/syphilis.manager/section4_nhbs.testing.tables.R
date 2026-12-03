@@ -187,9 +187,12 @@ for (data in nhbss.data.proportion.put) {
         data = data,
         ontology.name = 'nhbs',
         source = 'nhbs',
-        #dimension.values.to.distribute = list(race=c('multiple races')), #I don't think this works bc it's a proportion
-        url = 'https://www.cdc.gov/hiv-data/nhbs/hiv-risk-prevention-testing-msm.html',
-        details = 'National HIV Behavioral Surveillance PDF Report')
+        metadata = list(
+            author = "National Center for HIV/AIDS Viral Hepatitis STD and TB Prevention Division of HIV/AIDS Prevention",
+            year = "2003; 2006; 2008; 2010; 2011; 2013; 2014; 2016; 2017; 2019; 2021; 2023",
+            access.date= "4-30-26",
+            url = "https://stacks.cdc.gov/view/cdc/162349",
+            details = "NHBS (National HIV Behavior Surveillance) Reports- data was manually pulled from these PDF reports"))
 }
 
 nhbss.data.denominator.put = lapply(nhbss.data.denominator, `[[`, 2)
@@ -200,9 +203,12 @@ for (data in nhbss.data.denominator.put) {
         data = data,
         ontology.name = 'nhbs',
         source = 'nhbs',
-        #dimension.values.to.distribute = list(race=c('multiple races')), #I don't think this works bc it's a proportion
-        url = 'https://www.cdc.gov/hiv-data/nhbs/hiv-risk-prevention-testing-msm.html',
-        details = 'National HIV Behavioral Surveillance PDF Report')
+        metadata = list(
+            author = "National Center for HIV/AIDS Viral Hepatitis STD and TB Prevention Division of HIV/AIDS Prevention",
+            year = "2003; 2006; 2008; 2010; 2011; 2013; 2014; 2016; 2017; 2019; 2021; 2023",
+            access.date= "4-30-26",
+            url = "https://stacks.cdc.gov/view/cdc/162349",
+            details = "NHBS (National HIV Behavior Surveillance) Reports- data was manually pulled from these PDF reports"))
 }
 
 
@@ -319,9 +325,12 @@ for (data in nhbss.sti.proportion.put) {
         data = data,
         ontology.name = 'nhbs',
         source = 'nhbs',
-        #dimension.values.to.distribute = list(race=c('multiple races')), #I don't think this works bc it's a proportion
-        url = 'https://www.cdc.gov/hiv-data/nhbs/hiv-risk-prevention-testing-msm.html',
-        details = 'National HIV Behavioral Surveillance PDF Report')
+        metadata = list(
+            author = "National Center for HIV/AIDS Viral Hepatitis STD and TB Prevention Division of HIV/AIDS Prevention",
+            year = "2003; 2006; 2008; 2010; 2011; 2013; 2014; 2016; 2017; 2019; 2021; 2023",
+            access.date= "4-30-26",
+            url = "https://stacks.cdc.gov/view/cdc/162349",
+            details = "NHBS (National HIV Behavior Surveillance) Reports- data was manually pulled from these PDF reports"))
 }
 
 nhbss.sti.denominator.put = lapply(nhbss.sti.denominator, `[[`, 2)
@@ -332,7 +341,10 @@ for (data in nhbss.sti.denominator.put) {
         data = data,
         ontology.name = 'nhbs',
         source = 'nhbs',
-        #dimension.values.to.distribute = list(race=c('multiple races')), #I don't think this works bc it's a proportion
-        url = 'https://www.cdc.gov/hiv-data/nhbs/hiv-risk-prevention-testing-msm.html',
-        details = 'National HIV Behavioral Surveillance PDF Report')
+        metadata = list(
+            author = "National Center for HIV/AIDS Viral Hepatitis STD and TB Prevention Division of HIV/AIDS Prevention",
+            year = "2003; 2006; 2008; 2010; 2011; 2013; 2014; 2016; 2017; 2019; 2021; 2023",
+            access.date= "4-30-26",
+            url = "https://stacks.cdc.gov/view/cdc/162349",
+            details = "NHBS (National HIV Behavior Surveillance) Reports- data was manually pulled from these PDF reports"))
 }

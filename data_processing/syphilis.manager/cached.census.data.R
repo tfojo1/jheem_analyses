@@ -44,8 +44,15 @@ for (data in population.data.list) {
     ontology.name = 'single.year.age.census', #need to change the racial groups
     source = 'census.population', 
     dimension.values = list(),
-    url = 'www.census.gov',
-    details = 'Census Reporting')
+    metadata = list(
+        author = "United States Census Bureau",
+        year = "2026",
+        access.date= "10-25-26",
+        url = "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-detail.html",
+        details = "Population data for 2020-2025 is postcensal.  Dataset used is called: Annual County Resident Population Estimates 
+        by Age, Sex, Race, and Hispanic Origin: April 1, 2020 to July 1, 2025 (CC-EST2025-ALLDATA) (downloaded each by state)"))
+    
+    
 }
 
 # THESE ARE ONTOLOGY = CENSUS -----------------------
