@@ -25,7 +25,6 @@ data.list.brfss.national.sex.for.msm = lapply(data.list.brfss.national.msm.uncle
     ungroup()%>%
     mutate(proportion_tested = (sum_tested/n_weighted)) #denominators needs to be sum of weights by location by sex#
   
-  data$proportion_tested = round(data$proportion_tested, digits=2)
   
   data$year = as.character(data$year)
   data$value = data$proportion_tested
@@ -60,8 +59,6 @@ data <- data %>%
     select(outcome, year, location, msm, msm_total, n_weighted)%>% #n_weighted here is the sum of the weights by sex#
     filter(!is.na(msm_total))%>%
     mutate(value = (msm_total/n_weighted))
-
-  data$value = round(data$value, digits=2)
 
   data<- data[!duplicated(data), ]
   
@@ -137,8 +134,6 @@ data.list.brfss.national.msm.race = lapply(data.list.race.male.denom, function(f
     mutate(value = (msm_total/n_weighted))%>%
     mutate(race = tolower(race))
   
-  data$value = round(data$value, digits=2)
-  
   data<- data[!duplicated(data), ]
  
   #Need to add sex column in for put statment dimensions
@@ -174,8 +169,6 @@ data.list.brfss.national.msm.age = lapply(data.list.age.male.denom, function(fil
     select(outcome, year, location, age, msm, msm_total, n_weighted)%>%
     filter(!is.na(msm_total))%>%
     mutate(value = (msm_total/n_weighted))
-  
-  data$value = round(data$value, digits=2)
   
   data<- data[!duplicated(data), ]
  
