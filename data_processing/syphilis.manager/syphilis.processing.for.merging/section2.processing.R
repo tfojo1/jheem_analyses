@@ -217,16 +217,16 @@ data.manager$register.ontology(
 
 
 #Codes:
-source('data_processing/syphilis.manager/syphilis.data.R')
-source('data_processing/syphilis.manager/cdc.sti.surveillance.reports.processing.2003.2017.R') #This pulls one table from 2003-2017 reports, Parastu wanted this report where primary and secondary are reported separate
-source('data_processing/syphilis.manager/cdc.pdf.reports.1997.2003.R') #This pulls syphilis data from the 1990s
-source('data_processing/syphilis.manager/cdc.pdf.reports.1941.2022.R') #These replace the US totals for certain years above, they are more recent. This pulls one table from a 2022 report that reports cases back to 1941
-source('data_processing/syphilis.manager/syphilis.deaths.R')
-source('data_processing/syphilis.manager/local.health.department.syphilis.data.R')
-source('data_processing/syphilis.manager/sti.pdf.reports.by.sex.msm.R') #This pulls additional ps.syphilis data from cdc pdf reports by sex and msm
-source('data_processing/syphilis.manager/state.health.department.data.R') #This pulls data manually taken from state health dept reports
-source('data_processing/syphilis.manager/cdc.pdf.reports.additional.msa.totals.R') #This pulls any remaining data from the PDF CDC STI reports that hadn't previously been added
-source('data_processing/syphilis.manager/mmwr.data.R') #This puts ps.syphilis data (used to calculation proportion ps syphilis cases for msm) pulled manually from old MMWR reports
+source('data_processing/syphilis.manager/section2_syphilis.data.R')
+source('data_processing/syphilis.manager/section2_cdc.sti.surveillance.reports.processing.2003.2017.R') #This pulls one table from 2003-2017 reports, Parastu wanted this report where primary and secondary are reported separate
+source('data_processing/syphilis.manager/section2_cdc.pdf.reports.1997.2003.R') #This pulls syphilis data from the 1990s
+source('data_processing/syphilis.manager/section2_cdc.pdf.reports.1941.2022.R') #These replace the US totals for certain years above, they are more recent. This pulls one table from a 2022 report that reports cases back to 1941
+source('data_processing/syphilis.manager/section2_syphilis.deaths.R')
+source('data_processing/syphilis.manager/section2_local.health.department.syphilis.data.R')
+source('data_processing/syphilis.manager/section2_sti.pdf.reports.by.sex.msm.R') #This pulls additional ps.syphilis data from cdc pdf reports by sex and msm
+source('data_processing/syphilis.manager/section2_state.health.department.data.R') #This pulls data manually taken from state health dept reports
+source('data_processing/syphilis.manager/section2_cdc.pdf.reports.additional.msa.totals.R') #This pulls any remaining data from the PDF CDC STI reports that hadn't previously been added
+source('data_processing/syphilis.manager/section2_mmwr.data.R') #This puts ps.syphilis data (used to calculation proportion ps syphilis cases for msm) pulled manually from old MMWR reports
 
 
 # Aggregate Outcomes to MSA 

@@ -29,8 +29,13 @@ for (data in national.total.put) {
     ontology.name = 'census.immigration.national',
     source = 'census.population',  
     dimension.values = list(),
-    url = 'https://data.census.gov/table/ACSDT1Y2023.B07001?q=Residential%20Mobility',
-    details = 'Geographic Mobility by Selected Characteristics in the United States')
+    metadata = list(
+        author = "American Community Survey",
+        year = "2010-2023",
+        access.date= "06-29-26",
+        url = "https://data.census.gov/table/ACSDT1Y2023.B07003?q=Residential%20Mobility",
+        details = "Census Migration Data-National: Geographical Mobility in the Past Year by Sex for Current Residence in the United States."))
+    
 }
 
 
@@ -73,8 +78,12 @@ for (data in national.sex.put) {
     ontology.name = 'census.immigration.national',
     source = 'census.population',  
     dimension.values = list(),
-    url = 'https://data.census.gov/table/ACSDT1Y2023.B07001?q=Residential%20Mobility',
-    details = 'Geographic Mobility by Selected Characteristics in the United States')
+    metadata = list(
+        author = "American Community Survey",
+        year = "2010-2023",
+        access.date= "06-29-26",
+        url = "https://data.census.gov/table/ACSDT1Y2023.B07003?q=Residential%20Mobility",
+        details = "Census Migration Data-National: Geographical Mobility in the Past Year by Sex for Current Residence in the United States."))
 }
 
 # AGE ---------------------------------------------------------------------
@@ -247,8 +256,12 @@ data.manager$put.long.form(
   ontology.name = 'census.immigration.national',
   source = 'census.population',  
   dimension.values = list(),
-  url = 'https://data.census.gov/table/ACSDT1Y2023.B07001?q=Residential%20Mobility',
-  details = 'Geographic Mobility by Selected Characteristics in the United States')
+  metadata = list(
+      author = "American Community Survey",
+      year = "2010-2023",
+      access.date= "06-29-26",
+      url = "https://data.census.gov/table/ACSDT1Y2023.B07003?q=Residential%20Mobility",
+      details = "Census Migration Data-National: Geographical Mobility in the Past Year by Sex for Current Residence in the United States."))
 
 #other
 data.manager$put.long.form(
@@ -256,8 +269,12 @@ data.manager$put.long.form(
   ontology.name = 'census.immigration.national',
   source = 'census.population',  
   dimension.values = list(),
-  url = 'https://data.census.gov/table/ACSDT1Y2023.B07001?q=Residential%20Mobility',
-  details = 'Geographic Mobility by Selected Characteristics in the United States')
+  metadata = list(
+      author = "American Community Survey",
+      year = "2010-2023",
+      access.date= "06-29-26",
+      url = "https://data.census.gov/table/ACSDT1Y2023.B07003?q=Residential%20Mobility",
+      details = "Census Migration Data-National: Geographical Mobility in the Past Year by Sex for Current Residence in the United States."))
 
 #hispanic
 data.manager$put.long.form(
@@ -265,5 +282,9 @@ data.manager$put.long.form(
   ontology.name = 'census.immigration.national',
   source = 'census.population',  
   dimension.values = list(),
-  url = 'https://data.census.gov/table/ACSDT1Y2023.B07001?q=Residential%20Mobility',
-  details = 'Geographic Mobility by Selected Characteristics in the United States')
+  metadata = list(
+      author = "American Community Survey",
+      year = "2010-2023",
+      access.date= "06-29-26",
+      url = "https://data.census.gov/table/ACSDT1Y2023.B07003?q=Residential%20Mobility",
+      details = "Census Migration Data-National: Geographical Mobility in the Past Year by Sex for Current Residence in the United States."))

@@ -247,9 +247,9 @@ register.data.metadata.field(
 
 #Codes:
 surveillance.manager = load.data.manager(name="surveillance.manager", file=file.path(Q_ROOT, "data_managers/surveillance.manager.rdata"))
-source('data_processing/syphilis.manager/social.determinants.of.health.R')
-source('data_processing/syphilis.manager/hiv.data.for.syphilis.manager.new.R')
-source('data_processing/syphilis.manager/prep.data.new.R')
+source('data_processing/syphilis.manager/section1_social.determinants.of.health.R')
+source('data_processing/syphilis.manager/section1_hiv.data.for.syphilis.manager.new.R')
+source('data_processing/syphilis.manager/section1_prep.data.new.R')
 
 syphilis.manager = data.manager
 

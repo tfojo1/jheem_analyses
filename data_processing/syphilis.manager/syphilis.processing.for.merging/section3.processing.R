@@ -245,14 +245,14 @@ data.manager$register.ontology(
   ))
 
 #Codes:
-source('data_processing/syphilis.manager/cached.census.data.R')
-source('data_processing/syphilis.manager/cached.fertility.data.R')
-source('data_processing/syphilis.manager/msa_immigration.R')
-source('data_processing/syphilis.manager/national_immigration.R')
-source('data_processing/syphilis.manager/restratify.immigration.age.R') #This code restratifies the age groups from census data to match SHIELD
-source('data_processing/syphilis.manager/prenatal.care.cdc.wonder.R')
-source('data_processing/syphilis.manager/prenatal.screening.denominator.R')
-source('data_processing/syphilis.manager/cdc.wonder.deaths.R')
+source('data_processing/syphilis.manager/section3_cached.census.data.R')
+source('data_processing/syphilis.manager/section3_cached.fertility.data.R')
+source('data_processing/syphilis.manager/section3_msa_immigration.R')
+source('data_processing/syphilis.manager/section3_national_immigration.R')
+source('data_processing/syphilis.manager/section3_restratify.immigration.age.R') #This code restratifies the age groups from census data to match SHIELD
+source('data_processing/syphilis.manager/section3_prenatal.care.cdc.wonder.R')
+source('data_processing/syphilis.manager/section3_prenatal.screening.denominator.R')
+source('data_processing/syphilis.manager/section3_cdc.wonder.deaths.R')
 
 
 #Aggregate Outcomes to MSA 

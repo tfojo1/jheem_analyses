@@ -423,8 +423,13 @@ for (data in movement_data) {
     ontology.name = 'census.immigration',
     source = 'census.population',
     dimension.values = list(),
-    url = 'https://www.census.gov/data/tables/2015/demo/geographic-mobility/metro-to-metro-migration.html',
-    details = 'Census Metro Area to Metro Area Migration Flows')
+    metadata = list(
+        author = "American Community Survey",
+        year = "2011-2020",
+        access.date= "06-29-26",
+        url = "https://www.census.gov/topics/population/migration/guidance/metro-to-metro-migration-flows.html",
+        details = "Metro-to-Metro Migration Flows. 
+        For immigration data stratified by age, we used the 'restratify.age.counts' to adjust the age groupings to meet SHIELD."))
 }
 
 

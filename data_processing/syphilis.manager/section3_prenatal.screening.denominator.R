@@ -34,8 +34,13 @@ for (data in total.prenatal.screening.put) {
     ontology.name = 'cdc.fertility',
     source = 'cdc.wonder.natality',
     dimension.values = list(),
-    url = 'https://wonder.cdc.gov/natality-expanded-current.html',
-    details = 'CDC Wonder Natality Data 2016-2023')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+        year = "1995-2023",
+        access.date= "03-13-26",
+        url = "https://wonder.cdc.gov/natality.html",
+        details = "CDC Wonder Natality datasets"))
+    
 }
 
 # AGE ---------------------------------------------------------------------
@@ -64,8 +69,13 @@ for (data in age.prenatal.screening.put) {
     ontology.name = 'cdc.fertility',
     source = 'cdc.wonder.natality',
     dimension.values = list(),
-    url = 'https://wonder.cdc.gov/natality-expanded-current.html',
-    details = 'CDC Wonder Natality Data 2016-2023')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+        year = "1995-2023",
+        access.date= "03-13-26",
+        url = "https://wonder.cdc.gov/natality.html",
+        details = "CDC Wonder Natality datasets"))
+    
 }
 
 # RACE.ETH ----------------------------------------------------------------
@@ -94,8 +104,12 @@ for (data in race.eth.prenatal.screening.put) {
     ontology.name = 'cdc.fertility',
     source = 'cdc.wonder.natality',
     dimension.values = list(),
-    url = 'https://wonder.cdc.gov/natality-expanded-current.html',
-    details = 'CDC Wonder Natality Data 2016-2023')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+        year = "1995-2023",
+        access.date= "03-13-26",
+        url = "https://wonder.cdc.gov/natality.html",
+        details = "CDC Wonder Natality datasets"))
 }
 
 # AGE + RACE.ETH ----------------------------------------------------------
@@ -124,8 +138,12 @@ for (data in age.race.eth.prenatal.screening.put) {
     ontology.name = 'cdc.fertility',
     source = 'cdc.wonder.natality',
     dimension.values = list(),
-    url = 'https://wonder.cdc.gov/natality-expanded-current.html',
-    details = 'CDC Wonder Natality Data 2016-2023')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+        year = "1995-2023",
+        access.date= "03-13-26",
+        url = "https://wonder.cdc.gov/natality.html",
+        details = "CDC Wonder Natality datasets"))
 }
 
 

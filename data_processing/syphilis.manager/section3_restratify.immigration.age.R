@@ -57,23 +57,37 @@ data.manager$put.long.form(
     ontology.name = 'census.immigration',
     source = 'census.population',
     dimension.values = list(),
-    url = 'https://www.census.gov/data/tables/2015/demo/geographic-mobility/metro-to-metro-migration.html',
-    details = 'Census Metro Area to Metro Area Migration Flows')
+    metadata = list(
+        author = "American Community Survey",
+        year = "2011-2020",
+        access.date= "06-29-26",
+        url = "https://www.census.gov/topics/population/migration/guidance/metro-to-metro-migration-flows.html",
+        details = "Metro-to-Metro Migration Flows. 
+        For immigration data stratified by age, we used the 'restratify.age.counts' to adjust the age groupings to meet SHIELD."))
 
 data.manager$put.long.form(
     data = restratified.msa.emigration.age,
     ontology.name = 'census.immigration',
     source = 'census.population',
     dimension.values = list(),
-    url = 'https://www.census.gov/data/tables/2015/demo/geographic-mobility/metro-to-metro-migration.html',
-    details = 'Census Metro Area to Metro Area Migration Flows')
-
+    metadata = list(
+        author = "American Community Survey",
+        year = "2011-2020",
+        access.date= "06-29-26",
+        url = "https://www.census.gov/topics/population/migration/guidance/metro-to-metro-migration-flows.html",
+        details = "Metro-to-Metro Migration Flows. 
+        For immigration data stratified by age, we used the 'restratify.age.counts' to adjust the age groupings to meet SHIELD."))
 
 data.manager$put.long.form(
     data = restratified.national.immigration.age,
     ontology.name = 'census.immigration.national',
     source = 'census.population',  
     dimension.values = list(),
-    url = 'https://data.census.gov/table/ACSDT1Y2023.B07001?q=Residential%20Mobility',
-    details = 'Geographic Mobility by Selected Characteristics in the United States')
+    metadata = list(
+        author = "American Community Survey",
+        year = "2011-2020",
+        access.date= "06-29-26",
+        url = "https://www.census.gov/topics/population/migration/guidance/metro-to-metro-migration-flows.html",
+        details = "Metro-to-Metro Migration Flows. 
+        For immigration data stratified by age, we used the 'restratify.age.counts' to adjust the age groupings to meet SHIELD."))
 

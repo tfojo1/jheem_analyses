@@ -42,6 +42,11 @@ for (data in fertility.data.list) {
     ontology.name = 'cdc.fertility',
     source = 'cdc.wonder.natality',
     dimension.values = list(),
-    url = 'https://wonder.cdc.gov/natality.html',
-    details = 'CDC Wonder Natality Data')
+    metadata = list(
+        author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+        year = "1995-2023",
+        access.date= "03-13-26",
+        url = "https://wonder.cdc.gov/natality.html",
+        details = "CDC Wonder Natality datasets"))
+    
 }

@@ -24,7 +24,7 @@ section3$import.data(section4)
 syphilis.manager = section3
 
 #Source code to create proportion of congenital syphilis births (Zoe):
-source('data_processing/syphilis.manager/proportion.of.congenital.syphilis.births.R')
+source('data_processing/syphilis.manager/mergecode_proportion.of.congenital.syphilis.births.R')
 
 # Source code to transfer Adult population from HIV surveillance manager to syphilis manager (Nick):
 source('data_processing/transfer_adult_population_to_syphilis_manager.R')
@@ -37,7 +37,7 @@ source('data_processing/syphilis.manager/syphilis.processing.for.merging/compute
 source('data_processing/syphilis.manager/syphilis.processing.for.merging/new.aggregation.method.R')
 
 # Calculates outcomes 'estimated.count.msm' and 'ps.diag.rate.among.msm': 
-source('data_processing/syphilis.manager/ps.diag.rate.among.msm.R')
+source('data_processing/syphilis.manager/mergecode_ps.diag.rate.among.msm.R')
 
 # Inspect Marginals QA Check ----------------------------------------------
 syphilis.manager$inspect_marginals()

@@ -91,7 +91,11 @@ for (data in wonder.data.put ) {
         ontology.name = 'census.cdc.wonder.births.deaths',
         source = 'cdc_wonder',
         dimension.values.to.distribute = list(race=c('more than one race', 'not reported', 'unknown or not stated', 'not available'), ethnicity ='not stated'),
-        url = 'https://wonder.cdc.gov/',
-        details = 'CDC Wonder')
+        metadata = list(
+            author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+            year = "1968-2024",
+            access.date= "03-13-26",
+            url = "https://wonder.cdc.gov/wonder/help/cmf.html",
+            details = "CDC Wonder Underlying Cause of Death datasets"))
 }
 

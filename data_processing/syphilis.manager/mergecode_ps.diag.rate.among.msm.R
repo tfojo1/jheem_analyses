@@ -51,9 +51,12 @@ syphilis.manager$register.outcome(
         data = all.male.data,
         ontology.name = 'emory',
         source = 'emory',
-        #dimension.values = list(sex = "male"),
-        url = 'https://prismhealth.emory.edu/estimating-the-population-sizes-of-men-who-have-sex-with-men-in-us-states-and-counties-using-data-from-the-american-community-survey/',
-        details = 'Estimated Count of MSM Using Emorys Proportion of MSM data from 2013')
+        metadata = list(
+            author = "Grey, J. A.; Bernstein, K. T.; Sullivan, P. S.; Purcell, D. W.; Chesson, H. W.; Gift, T. L.; Rosenberg, E. S.",
+            year = "2016",
+            access.date= "11-14-23",
+            url = "https://pubmed.ncbi.nlm.nih.gov/27227149/",
+            details = "Emory 2011 MSM estimates"))
 
 #Then Aggregate:
     syphilis.manager$register.source('emory.aggregated', parent.source= "ACS", full.name = "Aggregated Data from Emory Proportion Estimates", short.name='emory') #child
@@ -128,6 +131,9 @@ syphilis.manager$put.long.form(
     data = all.msm.data.for.rate.calc.put,
     ontology.name = 'cdc.pdf.report',
     source = 'cdc.sti.surveillance.reports',
-    url = 'https://www.cdc.gov/sti-statistics/media/pdfs/2024/07/1997-Surveillance-Report.pdf',
-    details = 'CDC STI Surveillance Reports')
-
+    metadata = list(
+        author = "National Center for HIV Viral Hepatitis STD and TB Prevention Division of STD Prevention",
+        year = "1997-2023",
+        access.date= "6-22-26",
+        url = "https://stacks.cdc.gov/view/cdc/255132",
+        details = "CDC STI Surveillance Reports- these are physical PDF reports we have saved on the Q Drive."))
