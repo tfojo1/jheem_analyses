@@ -361,6 +361,21 @@ shield.inspect <- function(prepared) {
     }, character(1), USE.NAMES = FALSE)
 }
 
+## .shield.source.shapes() ----
+# The point shape for each data source, named by its LABEL (that is what the legend shows).
+#   1. Shapes come from SHIELD.SOURCE.SHAPES in pretty_plots_style.R, looked up by source id.
+#   2. A source not in that list gets one of the fillable shapes not already taken.
+.shield.source.shapes <- function(dat) {
+    pairs  <- unique(data.frame(id    = as.character(dat$source),
+                                label = as.character(dat$source.label)))
+    shapes <- SHIELD.SOURCE.SHAPES[pairs$id]
+    spare  <- setdiff(c(21, 22, 24, 23, 25), SHIELD.SOURCE.SHAPES)
+    missing <- is.na(shapes)
+    if (any(missing))
+        shapes[missing] <- rep(spare, length.out = sum(missing))
+    setNames(unname(shapes), pairs$label)[!duplicated(pairs$label)]
+}
+
 ## shield.source.names() ----
 # Prints every name the data manager holds for each source in a prepared object, so you can
 # see what is on offer before deciding what the legend should say. Use it when a legend
@@ -393,7 +408,7 @@ shield.source.names <- function(prepared) {
 #                      than one source and you need to see which is which
 #   sources            restrict the observed data to these source ids (see shield.inspect())
 #   shape.by           "both" shows source AND reporting area at once: ring colour = city,
-#                      fill shade = source, shape = area, with three separate legends
+#                      shape = source, fill shade = area, with separate legends
 #                      (needs the ggnewscale package). Otherwise what the SHAPES mean:
 #                      "source", "location" (the geography the
 #                      value was reported for -- an MSA spanning states reports per state),
@@ -635,7 +650,7 @@ shield.plot <- function(simsets           = NULL,
     shape.title <- NULL
     shape.from.data <- FALSE          # TRUE when the shape describes the data, not the model
     scales.added    <- FALSE          # TRUE once the city colour/fill scales are placed
-    fill.is.source  <- FALSE          # TRUE when the point fill shows the data source ("both")
+    fill.is.source  <- FALSE          # TRUE when the point fill shows the data, not the city ("both": the area reported for)
 
     if (!is.null(dat) && nrow(dat) > 0) {
         use <- if (shape.by != "auto") shape.by
@@ -664,9 +679,10 @@ shield.plot <- function(simsets           = NULL,
                     "repeat. Consider shape.by = \"source\" or \"location\" alone.")
 
         # "both": the point carries THREE encodings at once, each with its own legend --
-        # ring colour = city (shares the line scale), fill shade = data source, shape =
-        # the area it was reported for. Needs ggnewscale, because the ribbon fill scale
-        # is already spent on the city and a second fill scale has to be started.
+        # ring colour = city (shares the line scale), shape = data source (the same shape
+        # as in every other figure, from SHIELD.SOURCE.SHAPES), fill shade = the area it
+        # was reported for. Needs ggnewscale, because the ribbon fill scale is already
+        # spent on the city and a second fill scale has to be started.
         if (use == "both") {
             if (!requireNamespace("ggnewscale", quietly = TRUE)) {
                 warning("shape.by = 'both' needs the ggnewscale package; ",
@@ -679,14 +695,13 @@ shield.plot <- function(simsets           = NULL,
 
         if (identical(use, "both")) {
             areas   <- sort(unique(as.character(dat$location)))
-            srcs    <- sort(unique(as.character(dat$source.label)))
-            # light -> dark, so more than two sources stay separable in print
+            # light -> dark, so more than two areas stay separable in print
             shades  <- rep(c("white", "grey60", "grey30", "black", "grey80"),
-                           length.out = length(srcs))
-            names(shades) <- srcs
+                           length.out = length(areas))
+            names(shades) <- areas
 
             if (length(areas) > 5)
-                warning(length(areas), " reporting areas but only 5 fillable shapes exist.")
+                warning(length(areas), " reporting areas but only 5 grey shades; they will repeat.")
 
             p <- p +
                 scale_color_manual(values = pal) +
@@ -698,25 +713,23 @@ shield.plot <- function(simsets           = NULL,
                 geom_point(data = dat,
                            aes(x = year, y = value,
                                colour = .data[[colour.var]],
-                               fill   = source.label,
-                               shape  = location),
+                               fill   = location,
+                               shape  = source.label),
                            inherit.aes = FALSE,
                            show.legend = c(shape = TRUE, fill = TRUE, colour = FALSE),
                            size = 2.2, stroke = 0.7) +
-                scale_fill_manual(values = shades, name = "Data source") +
-                scale_shape_manual(values = rep(c(21, 22, 24, 23, 25),
-                                                length.out = length(areas)),
-                                   name = "Reported for") +
+                scale_shape_manual(values = .shield.source.shapes(dat), name = "Data source") +
+                scale_fill_manual(values = shades, name = "Reported for") +
                 # legend order: data source first, then the area reported for; any other
                 # legend (e.g. Location) follows them
-                guides(fill  = guide_legend(order = 1, override.aes = list(shape = 21, colour = "grey30")),
-                       shape = guide_legend(order = 2, override.aes = list(fill = "grey40")))
+                guides(shape = guide_legend(order = 1, override.aes = list(fill = "grey40")),
+                       fill  = guide_legend(order = 2, override.aes = list(shape = 21, colour = "grey30")))
 
             # Record the shape channel so the legend bookkeeping downstream (titles,
             # vertical stacking, source.legend) sees it. The branch chain has already been
             # taken, so this cannot re-enter the plain/shaped point layers below.
-            shape.var       <- "location"
-            shape.title     <- "Reported for"
+            shape.var       <- "source.label"
+            shape.title     <- "Data source"
             shape.from.data <- TRUE
             scales.added    <- TRUE
             fill.is.source  <- TRUE
@@ -735,7 +748,10 @@ shield.plot <- function(simsets           = NULL,
                                 show.legend = c(shape = TRUE, fill = FALSE, colour = FALSE),
                                 colour = "white", size = 2.1, stroke = 0.4) +
                 # 21-25 are the fillable shapes, so the city fill still shows through
-                scale_shape_manual(values = rep(c(21, 22, 24, 23, 25), length.out = n.shapes),
+                # a data source always gets its own shape from SHIELD.SOURCE.SHAPES, so it
+                # looks the same in every figure; anything else takes the shapes in order
+                scale_shape_manual(values = if (use == "source") .shield.source.shapes(dat)
+                                            else rep(c(21, 22, 24, 23, 25), length.out = n.shapes),
                                    name = shape.title) +
                 guides(shape = guide_legend(override.aes = list(fill = "grey40")))
     }
@@ -747,7 +763,7 @@ shield.plot <- function(simsets           = NULL,
     shape.in.legend <- !is.null(shape.var)
     if (shape.from.data && !isTRUE(source.legend)) {
         p <- p + guides(shape = "none")
-        if (fill.is.source) p <- p + guides(fill = "none")   # "both": the source is the fill
+        if (fill.is.source) p <- p + guides(fill = "none")   # "both": the area is the fill
         shape.in.legend <- FALSE
     }
 
@@ -774,8 +790,8 @@ shield.plot <- function(simsets           = NULL,
     
     # When the panels are cities and the colour is the city, the colour legend repeats the
     # strip labels, so drop it and keep only the legends that add something.
-    # With shape.by = "both" the fill shows the DATA SOURCE, not the city, so the fill legend
-    # ("Data source") is kept.
+    # With shape.by = "both" the fill shows the AREA REPORTED FOR, not the city, so the fill
+    # legend ("Reported for") is kept.
     redundant.colour <- identical(colour.var, "city") && "city" %in% panel.vars
     if (redundant.colour) {
         p <- p + guides(colour = "none")

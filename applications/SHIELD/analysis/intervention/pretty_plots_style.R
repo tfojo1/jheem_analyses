@@ -319,6 +319,20 @@ SHIELD.SOURCE.LABELS <- c(
     cdc.aggregated.county        = "CDC aggregated county data"
 )
 
+## SHIELD.SOURCE.SHAPES ----
+# Which point SHAPE each data source gets. It is fixed here so that a source looks the same
+# in every panel and every figure.
+#   1. Use the fillable shapes only (21-25), so the city colour still shows through.
+#   2. Key by source id (the same ids as SHIELD.SOURCE.LABELS), not by the label.
+#   3. A source missing from this list gets one of the shapes left over.
+#      21 circle, 22 square, 23 diamond, 24 triangle up, 25 triangle down
+SHIELD.SOURCE.SHAPES <- c(
+    cdc.aggregated.county        = 21,
+    cdc.sti.surveillance.reports = 22,
+    lhd                          = 24,
+    mmwr                         = 23
+)
+
 
 # ****************************************************************************************************
 # 6. SAVING  (figure sizes and saving)

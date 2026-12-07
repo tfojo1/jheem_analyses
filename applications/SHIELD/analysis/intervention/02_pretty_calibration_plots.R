@@ -62,7 +62,7 @@ calib.simsets <- load.calib.simsets(
     p3<-shield.plot(calib.simsets, "prop.male.ps.diag.among.msm", locations = CITIES,overlay.locations = F,
                     log.y = F, show.sources = T,
                     shape.by = "both",show.data = T,
-                    title = "Proportion of Male Diagnosis among MSM",
+                    title = "Proportion of Male P&S Syphilis Diagnoses among MSM",
                     titles = c(Atlanta = "E. Atlanta–Sandy Springs",
                                Chicago = "F. Chicago–Naperville"));p3
     # p4<-shield.plot(calib.simsets, "incidence", locations = CITIES,

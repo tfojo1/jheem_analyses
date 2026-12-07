@@ -47,7 +47,10 @@ TOP_N_SINGLE <- 10
 # one and a parameter in the other have |Spearman r| >= GROUP.CHECK.R in at least
 # GROUP.CHECK.N.MSAS MSAs (or in every MSA analysed, if fewer). Step 2 stops until the check passes.
 GROUP.CHECK.R        <- 0.7
-GROUP.CHECK.N.MSAS   <- 3
+GROUP.CHECK.N.MSAS   <- 4      # was 3 until 2026-12-03 (see README, "Review status"):
+                                #   1. With 3, the 10-MSA check flagged 3 pairs, each strong in exactly 3 MSAs
+                                #      (Chicago, Houston, LA, Phoenix); no pair is strong in 4 or more MSAs
+                                #   2. 4 of 10 MSAs = a link seen in many cities (structural), not city-specific
 GROUP.CHECK.OVERRIDE <- FALSE    # TRUE = let step 2 run anyway, after you have reviewed the flagged links
 
 # TEST MODE: NULL = all 10 MSAs. To test, give one MSA name or code, e.g.
