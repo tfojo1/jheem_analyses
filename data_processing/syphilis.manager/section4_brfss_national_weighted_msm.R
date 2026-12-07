@@ -61,9 +61,6 @@ data <- data %>%
     mutate(value = (msm_total/n_weighted))
 
   data<- data[!duplicated(data), ]
-  
-  #Need to add sex column in for put statment dimensions
-  data$sex = "male"
 
   data= as.data.frame(data)
   list(filename, data)
@@ -133,12 +130,9 @@ data.list.brfss.national.msm.race = lapply(data.list.race.male.denom, function(f
     filter(!is.na(msm_total))%>%
     mutate(value = (msm_total/n_weighted))%>%
     mutate(race = tolower(race))
-  
+
   data<- data[!duplicated(data), ]
- 
-  #Need to add sex column in for put statment dimensions
-  data$sex = "male"
-  
+
   data= as.data.frame(data)
   list(filename, data) 
 })
@@ -169,12 +163,9 @@ data.list.brfss.national.msm.age = lapply(data.list.age.male.denom, function(fil
     select(outcome, year, location, age, msm, msm_total, n_weighted)%>%
     filter(!is.na(msm_total))%>%
     mutate(value = (msm_total/n_weighted))
-  
+
   data<- data[!duplicated(data), ]
- 
-  #Need to add sex column in for put statment dimensions
-  data$sex = "male"
-  
+
   data= as.data.frame(data)
   list(filename, data) 
 })

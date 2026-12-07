@@ -23,9 +23,8 @@ calc.msm = function(data, strata = character(), national = FALSE) {
         mutate(
             year = as.character(year),
             location = if (national) "US" else as.character(location),
-            outcome = "proportion.msm",
-            sex = "male"
-        ) %>%
+            outcome = "proportion.msm"
+        ) %>%   #No sex column: proportion.msm is not stratified by sex in the syphilis manager (denominator is still males only, see filter above)
         as.data.frame()
 }
 
@@ -86,7 +85,6 @@ for (data in data.list.brfss.msm.all.put) {
         data = data,
         ontology.name = 'brfss.msm',
         source = 'brfss',
-        dimension.values = list(sex = "male"),
         metadata = list(
             author = "Centers for Disease Control and Prevention",
             year = "2013-2024",
