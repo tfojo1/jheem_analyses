@@ -82,8 +82,8 @@ JHEEM2.BRANCH       <- "dev"      # branch required by the ordinary source path
 source(file.path(JHEEM.ANALYSES.PATH, "applications/SHIELD/R/shield_data_managers.R"))
 SHIELD.DATA.MANAGERS <- shield.declared.data.managers(
   file.path(JHEEM.ANALYSES.PATH, "applications/SHIELD/data_managers.csv"))
-SYPHILIS.MANAGER.RELEASE.TAG <- SHIELD.DATA.MANAGERS$syphilis
-CENSUS.MANAGER.RELEASE.TAG <- SHIELD.DATA.MANAGERS$census    # NULL: unpinned
+SYPHILIS.MANAGER.RELEASE.TAG <- SHIELD.DATA.MANAGERS$syphilis  # NULL: latest
+CENSUS.MANAGER.RELEASE.TAG <- SHIELD.DATA.MANAGERS$census    # NULL: latest
 
 
 # Recorded runs always use their saved configuration, not the declarations.
@@ -92,10 +92,11 @@ if (SHIELD.RECORDED.RUN) {
   CENSUS.MANAGER.RELEASE.TAG <- SHIELD.RECORDED.CONFIG$census_tag
 }
 
-cat("1-Requesting syphilis manager release: ", SYPHILIS.MANAGER.RELEASE.TAG,
+cat("1-Requesting syphilis manager release: ",
+    if (is.null(SYPHILIS.MANAGER.RELEASE.TAG)) "latest (the promoted release)" else SYPHILIS.MANAGER.RELEASE.TAG,
     "\n", sep = "")
 cat("1-Requesting census manager release: ",
-    if (is.null(CENSUS.MANAGER.RELEASE.TAG)) "unpinned (the promoted census)" else CENSUS.MANAGER.RELEASE.TAG,
+    if (is.null(CENSUS.MANAGER.RELEASE.TAG)) "latest (the promoted release)" else CENSUS.MANAGER.RELEASE.TAG,
     "\n", sep = "")
 
 ## =============================================================================

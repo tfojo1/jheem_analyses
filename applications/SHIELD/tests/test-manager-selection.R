@@ -34,7 +34,15 @@ stopifnot(identical(declare("# a comment", "", header, census, syphilis),
 expect.error(declare("name,release", census), "columns name,file,release")
 expect.error(declare(header, census), "does not list syphilis")
 expect.error(declare(header, census, syphilis, syphilis), "'syphilis' is listed twice")
-expect.error(declare(header, census, "syphilis,syphilis.manager.rdata,unpinned"), "syphilis is unpinned")
+# Either manager may follow latest, written three ways; NULL means latest.
+latest <- list(census = NULL, syphilis = NULL)
+stopifnot(identical(declare(header, census, "syphilis,syphilis.manager.rdata,latest"), latest),
+          identical(declare(header, "census,census.manager.rdata,census-manager-latest",
+                            "syphilis,syphilis.manager.rdata,syphilis-manager-latest"), latest),
+          identical(declare(header, "census,census.manager.rdata,latest",
+                            "syphilis,syphilis.manager.rdata,unpinned"), latest),
+          identical(declare(header, "census,census.manager.rdata,latest", syphilis)$syphilis,
+                    "syphilis-manager-v2026.10.09"))
 expect.error(declare(header, census, "syphilis,other.rdata,syphilis-manager-v2026.10.09"),
              "'syphilis' must be syphilis.manager.rdata")
 expect.error(declare(header, census, "syphilis,syphilis.manager.rdata,"), "'syphilis' has no release")
@@ -43,7 +51,7 @@ expect.error(helpers$shield.declared.data.managers(tempfile()), "does not exist"
 #-- The committed declarations: their form, not their values (a scientific choice) --#
 committed <- helpers$shield.declared.data.managers(file.path(shield.dir, "data_managers.csv"))
 dated <- function(kind) paste0("^", kind, "-manager-v[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}([.-][0-9A-Za-z]+)*$")
-stopifnot(grepl(dated("syphilis"), committed$syphilis),
+stopifnot(is.null(committed$syphilis) || grepl(dated("syphilis"), committed$syphilis),
           is.null(committed$census) || grepl(dated("census"), committed$census))
 
 #-- The bootstrap's selection block, evaluated as written --#
@@ -72,23 +80,24 @@ ordinary <- select()
 stopifnot(identical(ordinary$syphilis, committed$syphilis),
           identical(ordinary$census, committed$census),
           identical(ordinary$output,
-                    c(paste0("1-Requesting syphilis manager release: ", committed$syphilis),
+                    c(paste0("1-Requesting syphilis manager release: ",
+                             if (is.null(committed$syphilis)) "latest (the promoted release)" else committed$syphilis),
                       paste0("1-Requesting census manager release: ",
-                             if (is.null(committed$census)) "unpinned (the promoted census)" else committed$census))))
+                             if (is.null(committed$census)) "latest (the promoted release)" else committed$census))))
 recorded <- select(recorded = TRUE)
 stopifnot(identical(recorded$syphilis, "syphilis-manager-v2026.07.27"),
           identical(recorded$census, "census-manager-v2026.10.08"),
           identical(recorded$output,
                     c("1-Requesting syphilis manager release: syphilis-manager-v2026.07.27",
                       "1-Requesting census manager release: census-manager-v2026.10.08")))
-# An unpinned census is still announced, so the log always says what was requested
+# A census following latest is still announced, so the log always says what was requested
 unpinned.tree <- tempfile("analyses")
 dir.create(file.path(unpinned.tree, "applications/SHIELD/R"), recursive = TRUE)
 file.copy(file.path(shield.dir, "R/shield_data_managers.R"), file.path(unpinned.tree, "applications/SHIELD/R"))
 writeLines(c(header, census, syphilis), file.path(unpinned.tree, "applications/SHIELD/data_managers.csv"))
 unpinned <- select(analyses = unpinned.tree)
 stopifnot(is.null(unpinned$census),
-          identical(unpinned$output[[2L]], "1-Requesting census manager release: unpinned (the promoted census)"))
+          identical(unpinned$output[[2L]], "1-Requesting census manager release: latest (the promoted release)"))
 
 #-- A manager already in memory: reused, with a warning only when it is not the declared one --#
 warnings.from <- function(release, modified = FALSE, declared = "syphilis-manager-v2026.10.09",
