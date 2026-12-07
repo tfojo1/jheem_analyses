@@ -111,7 +111,7 @@ by.msa <- as.data.frame(by.msa)
     
  #Atlanta:
 data.manager$put.long.form(
-        data = C.1260,    
+        data = C.12060,    
         ontology.name = 'cdc.sti',    
         source = 'lhd',    
         dimension.values = list(),    
