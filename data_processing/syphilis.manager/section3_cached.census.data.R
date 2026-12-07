@@ -218,10 +218,17 @@ data.manager$put.long.form(
   ontology.name = 'census', 
   source = 'census.population', 
   dimension.values = list(),
-  url = 'www.census.gov',
-  details = 'Census Reporting')
+  metadata = list(
+      author = "United States Census Bureau",
+      year = "2000-2025",
+      access.date= "10-25-26",
+      url = "https://www.census.gov/programs-surveys/popest/technical-documentation/research/evaluation-estimates/2020-evaluation-estimates/2010s-counties-total.html",
+      details = "Individual datasets are downloaded from different pages within the Census website.  Intercensal estimates are used when available; postcensal estimates are currently used for recent years 2020-2025.  In 
+    all cases, the number put into the data manager is the most recent count reported.  Datasets on the Census website are available by location level and total datasets are separate from
+    stratified datasets."))
 }
 
+#Note: Census datasets are pulled from many different pages- I'm grouping them into one put statement to avoid having many split puts.
 
 # Census Deaths -----------------------------------------------------------
 deaths.total = as.data.frame.table(census.manager$data$deaths$estimate$census.deaths$census$year__location)%>%
@@ -237,8 +244,14 @@ deaths.total = as.data.frame.table(census.manager$data$deaths$estimate$census.de
     ontology.name = 'census',
     source = 'census.deaths',
     dimension.values = list(),
-    url = 'www.census.gov',
-    details = 'Census Reporting')
+    metadata = list(
+        author = "United States Census Bureau",
+        year = "2000-2025",
+        access.date= "10-25-26",
+        url = "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html",
+        details = "Census Deaht Data- death counts are only postcensal.  Death data comes from 3 postcensal datasets grouped by year from 2000-2025. Files are titled:
+    Annual Resident Population Estimates, Estimated Components of Resident Population Change, and Rates of the Components of Resident Population Change for 
+    States and Counties: April 1, 2020 to July 1, 2025 (CO-EST2025-alldata)"))
 
 
 # National Level Death Data -----------------------------------------------
@@ -274,8 +287,15 @@ national.deaths.total <- as.data.frame.table(census.manager$data$deaths$estimate
     ontology.name = 'census',
     source = 'census.population',
     dimension.values = list(),
-    url = 'www.census.gov',
-    details = 'Census Reporting')
+    metadata = list(
+        author = "United States Census Bureau",
+        year = "2000-2025",
+        access.date= "10-25-26",
+        url = "https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html",
+        details = "Census Deaht Data- death counts are only postcensal.  Death data comes from 3 postcensal datasets grouped by year from 2000-2025. Files are titled:
+    Annual Resident Population Estimates, Estimated Components of Resident Population Change, and Rates of the Components of Resident Population Change for 
+    States and Counties: April 1, 2020 to July 1, 2025 (CO-EST2025-alldata)"))
+    
   
   
     #cdc wonder national stratified death data
@@ -284,8 +304,12 @@ national.deaths.total <- as.data.frame.table(census.manager$data$deaths$estimate
       ontology.name = 'census.cdc.wonder.births.deaths',
       source = 'cdc_wonder',
       dimension.values.to.distribute = list(race=c('more than one race', 'not reported', 'unknown or not stated', 'not available'), ethnicity ='unknown or not stated', 'not stated'),
-      url = 'https://wonder.cdc.gov/',
-      details = 'CDC Wonder')
+      metadata = list(
+          author = "Centers for Disease Control and Prevention National Center for Health Statistics",
+          year = "1968-2024",
+          access.date= "03-13-26",
+          url = "https://wonder.cdc.gov/wonder/help/cmf.html",
+          details = "CDC Wonder Underlying Cause of Death datasets"))
 
 
   
