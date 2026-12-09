@@ -28,8 +28,17 @@ data.manager$register.outcome(
     units = 'count',
     description = "Adult Population Estimate"))
 
+data.manager$register.outcome( #Weighted BRFSS denominator for proportion.msm (copied from the HIV manager)
+    'proportion.msm.n',
+    metadata = create.outcome.metadata(
+        scale = 'non.negative.number',
+        display.name = 'Proportion msm n value from BRFSS',
+        axis.name = 'Proportion msm n value from BRFSS',
+        units = '%',
+        description = "Proportion msm n value from BRFSS"))
+
 data.manager$register.outcome(
-  'proportion.msm', 
+  'proportion.msm',
   metadata = create.outcome.metadata(
     scale = 'proportion',
     display.name = 'Proportion of MSM',

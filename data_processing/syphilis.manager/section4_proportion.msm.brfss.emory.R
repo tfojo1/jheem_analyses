@@ -94,6 +94,35 @@ for (data in data.list.brfss.msm.all.put) {
 }
 
 
+# Adding "proportion.msm.n" from BRFSS ------------------------------------
+#Mirrors the HIV manager (hiv.surveillance.manager/msm.R): the n value is the
+#weighted count of men with a sexual orientation response (n_weighted), i.e. the
+#denominator of proportion.msm. Same strata as above: total, race, age for
+#state and national. No sex column, to match proportion.msm here.
+
+data.list.brfss.msm.n.put = lapply(data.list.brfss.msm.all.put, function(data) {
+    data %>%
+        select(-msm_total, -value) %>%
+        rename(value = n_weighted) %>%
+        mutate(outcome = "proportion.msm.n") %>%
+        as.data.frame()
+})
+
+for (data in data.list.brfss.msm.n.put) {
+
+    data.manager$put.long.form(
+        data = data,
+        ontology.name = 'brfss.msm',
+        source = 'brfss',
+        metadata = list(
+            author = "Centers for Disease Control and Prevention",
+            year = "2013-2024",
+            access.date= "08-21-25",
+            url = "https://www.cdc.gov/brfss/index.html",
+            details = "BRFSS Survey Data. Weighted count of men with a sexual orientation response (denominator for proportion.msm)."))
+}
+
+
 #===============================================================================
 # Source Two = Emory 
 #===============================================================================
