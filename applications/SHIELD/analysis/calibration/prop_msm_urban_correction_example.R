@@ -1,7 +1,7 @@
 # ****************************************************************************************************
 # PROPORTION MSM BY RACE: HOW get.best.guess.msm.proportions() WORKS, AND WHERE IT OVERESTIMATES ----
 # ****************************************************************************************************
-# This repeats get.best.guess.msm.proportions() (R/shield_specification_helpers.R) step by step,
+# This repeats get.best.guess.msm.proportions() (R/shield_msm_proportions.R) step by step,
 # with the same data pulls and the same calculations, so each number can be followed.
 # Line numbers refer to that file. At the end, the result is checked against the real function.
 #
@@ -213,7 +213,8 @@ plan.msa <- run.current.code(MSA, brfss.shares = plan.shares)
 # ****************************************************************************************************
 # CHECK AGAINST THE REAL FUNCTION, AND SUMMARY ----
 # ****************************************************************************************************
-source("applications/SHIELD/R/shield_specification_helpers.R")
+source("applications/SHIELD/R/shield_ontology_mappings.R")
+source("applications/SHIELD/R/shield_msm_proportions.R")
 real <- get.best.guess.msm.proportions(MSA, list(dim.names = list(race = c("black", "hispanic", "other"))),
                                        years = YEARS, keep.race = TRUE, keep.age = FALSE)
 

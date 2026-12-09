@@ -8,7 +8,7 @@
 #   -> get.best.guess.msm.proportions()                  also used by shield_likelihoods.R
 #        -> helpers: get.msm.males.by.county.age.race(), fit.msm.to.county.totals(),
 #                    get.brfss.msm.race.ratio.targets(), solve.within.county.msm.race.shares()
-# See tests/prop_msm_urban_correction_test.R for a step-by-step example on Baltimore / Maryland.
+# See analysis/calibration/prop_msm_urban_correction_example.R for a step-by-step example on Baltimore / Maryland.
 # ****************************************************************************************************
 
 ## get msm popualtion proportion ----
@@ -39,7 +39,7 @@ get.proportion.msm.of.male.by.race.functional.form <- function(location, specifi
 # scales each county to Emory, which adds geography a second time. So we do not use BRFSS's ratios
 # inside counties directly. For each state, we look for the ratios inside counties that give back the
 # state's BRFSS ratios when the whole state is run through the same steps.
-# See tests/prop_msm_urban_correction_test.R (Part 3) for a step-by-step example on Maryland.
+# See analysis/calibration/prop_msm_urban_correction_example.R (Part 3) for a step-by-step example on Maryland.
 # Assumption: within a state, the ratio between races is the same in every county.
 
 #' @title get.msm.males.by.county.age.race
@@ -268,7 +268,7 @@ get.best.guess.msm.proportions <- function(location,
     #
     # URBAN CORRECTION (DEC 2026): the race shares used inside counties (step 4) are no longer BRFSS's state
     # averages. For each state, they are solved so that running the whole state through steps 4-5 gives back
-    # the state's BRFSS race ratios (see the helpers above and tests/prop_msm_urban_correction_test.R).
+    # the state's BRFSS race ratios (see the helpers above and analysis/calibration/prop_msm_urban_correction_example.R).
 
     if (location=='US'){
         counties='US'

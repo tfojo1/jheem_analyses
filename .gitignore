@@ -28,3 +28,6 @@ jheem_analyses.Rproj
 
 # testthat scratch output from the SHIELD suite
 applications/SHIELD/tests/testthat/_snaps/
+
+# Claude Code local settings
+.claude/
