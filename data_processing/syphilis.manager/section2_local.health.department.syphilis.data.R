@@ -165,7 +165,7 @@ data.manager$put.long.form(
         details = "Data manually pulled from health department websites and reports."))
 
 #Jacksonville + Miami + Tampa + Orlando:
-florida.msas.counties <- rbind(C.27260, C.33100, C.36740, C.36740, `12011`, `12086`, `12099`)
+florida.msas.counties <- rbind(C.27260, C.33100, C.36740, C.36740, C.45300, `12011`, `12086`, `12099`)
 
 data.manager$put.long.form(
     data = florida.msas.counties,    
