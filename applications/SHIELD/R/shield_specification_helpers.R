@@ -708,7 +708,7 @@ get.msm.single.year.age.counts <- function(location, specification.metadata,
     
     rv = get.best.guess.msm.proportions(location,
                                         specification.metadata = specification.metadata,
-                                        years=population.years,
+                                        census.years=population.years,
                                         keep.age = T,
                                         keep.race = F,
                                         return.proportions = F,
@@ -1295,7 +1295,7 @@ get_pop_shares_1970 <- function(location, specification.metadata) {
     female <- get.n.initial.female.population(location, specification.metadata) # age x race
     male   <- get.n.initial.male.population(location, specification.metadata)   # age x race
     p.msm  <- get.best.guess.msm.proportions(location, specification.metadata,
-                                             years = DEFAULT.POPULATION.YEARS,
+                                             census.years = DEFAULT.POPULATION.YEARS,
                                              keep.race = T, keep.age = F)
     msm    <- sweep(male, 2, p.msm[dimnames(male)$race], `*`)
     total  <- sum(female) + sum(male)

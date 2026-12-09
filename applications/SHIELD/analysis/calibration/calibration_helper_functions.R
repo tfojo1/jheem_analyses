@@ -115,7 +115,7 @@ load.calib.simsets <- function(locations,
                                append              = TRUE,
                                verbose             = TRUE,
                                version             = "shield",
-                               root.dir            = NULL) {
+                               root.dir            = get.jheem.root.directory()) {
     
     location.codes <- unname(locations)
     location.names <- if (!is.null(names(locations))) names(locations) else
@@ -541,7 +541,7 @@ plot.calib.comparison <- function(calib.simsets,
             output[[outcome]] <- combined
             h <- if (is.null(height)) .auto.height(length(Filter(Negate(is.null), panels)), ncol = if (!is.null(ncol)) ncol else ceiling(sqrt(length(panels) * 1.5)), nrow = nrow) else height
             if (save) .save.plot(combined, save.dir,
-                                 paste0("compare_",.sanitize(outcome), "_accross_locations", suffix),
+                                 paste0("compare_",.sanitize(outcome), "_across_locations", suffix),
                                  width, h, dpi, create.dirs, verbose)
         }
     }

@@ -24,7 +24,7 @@ get.proportion.msm.of.male.by.race.functional.form <- function(location, specifi
 {
     best.guess.proportions = get.best.guess.msm.proportions(location = location,
                                                             specification.metadata = specification.metadata,
-                                                            years = DEFAULT.POPULATION.YEARS,
+                                                            census.years = DEFAULT.POPULATION.YEARS,
                                                             keep.race = T,
                                                             keep.age = F)
     create.static.functional.form(best.guess.proportions,
@@ -131,8 +131,9 @@ fit.msm.to.county.totals <- function(males, msm.by.county, shares.by.county)
 #' @param brfss array [year x location x race] of BRFSS proportion msm among men
 #' @param state state code (or 'US')
 #' @param reference.race race the ratios are taken against
+#' @param use.all.state.fallback if FALSE, missing values stay NA instead of using the all-state average
 #' @return list with ratios (named vector, one per non-reference race) and reference.share
-get.brfss.msm.race.ratio.targets <- function(brfss, state, reference.race = 'other')
+get.brfss.msm.race.ratio.targets <- function(brfss, state, reference.race = 'other', use.all.state.fallback = TRUE)
 {
     races = dimnames(brfss)$race
     other.races = setdiff(races, reference.race)
@@ -152,6 +153,13 @@ get.brfss.msm.race.ratio.targets <- function(brfss, state, reference.race = 'oth
         dim(x) = c(prod(dim(x)[1:2]), dim(x)[3])
         colnames(x) = races
         x
+    }
+
+    if (!use.all.state.fallback)
+    {
+        if (!(state %in% dimnames(brfss)$location))
+            return(list(ratios = setNames(rep(NA, length(other.races)), other.races), reference.share = NA))
+        return(calculate(as.cells(state)))
     }
 
     pooled = calculate(as.cells(setdiff(dimnames(brfss)$location, 'US')))
@@ -247,19 +255,24 @@ solve.within.county.msm.race.shares <- function(state, targets, years, brfss.rac
 #' @description generates proportion of male who are msm 
 #' @param location location
 #' @param specification.metadata specification.metadata
-#' @param years years  
+#' @param census.years census years for the male population by county, age and race (averaged if several)
+#' @param brfss.years years of BRFSS proportion msm by race to use (averaged); NULL uses every year
 #' @param ages agegroups read from specification.metadata$dim.names$age  
 #' @param keep.age keep age  
 #' @param keep.race keep race  
 #' @param return.proportions return proportions or frequency
+#' @param na.if.no.brfss if TRUE, return NA (instead of stopping, or using the all-state average) when any
+#'   state the location overlaps has no usable BRFSS data for a race in brfss.years
 #' @return a 2D matrix showing the proportion of MSM by age (rows) and race (columns)
 get.best.guess.msm.proportions <- function(location,
                                            specification.metadata,
-                                           years = 2013,
+                                           census.years = DEFAULT.POPULATION.YEARS,
+                                           brfss.years = NULL,
                                            ages = CENSUS.AGES,#specification.metadata$dim.names$age,
                                            keep.age = T,
                                            keep.race = T,
-                                           return.proportions = T)
+                                           return.proportions = T,
+                                           na.if.no.brfss = F)
 {
     
     # NOTES FROM ANDREW, NOV 24TH, 2026:
@@ -298,18 +311,25 @@ get.best.guess.msm.proportions <- function(location,
     
     # step2: BRFSS proportion msm by year, state and race (men; 3 JHEEM races: black, hispanic, other)
     # we name the source so a future race-stratified source can't be mixed in
+    brfss.dimension.values = list(sex = 'male')
+    if (!is.null(brfss.years))
+        brfss.dimension.values$year = as.character(brfss.years)
     brfss = SURVEILLANCE.MANAGER$pull(outcome = 'proportion.msm',
                                       sources = 'brfss',
-                                      dimension.values = list(sex = 'male'),
+                                      dimension.values = brfss.dimension.values,
                                       keep.dimensions = c('year','location','race'))
     if (is.null(brfss))
+    {
+        if (na.if.no.brfss)
+            return (NA)
         stop("Cannot get best-guess msm proportions: we are unable to pull BRFSS proportion msm by race")
+    }
     brfss = apply(brfss, c('year','location','race'), mean, na.rm=T)
     brfss.races = dimnames(brfss)$race
     reference.race = 'other'
 
     # step3: census men by county, age and race (black / hispanic / other)
-    males = get.msm.males.by.county.age.race(counties, years, brfss.races)
+    males = get.msm.males.by.county.age.race(counties, census.years, brfss.races)
     if (!setequal(counties, dimnames(males)$location))
         stop(paste0("Cannot get best-guess msm proportions: we don't have census data on men for all counties in location '", location, "'"))
     if (is.null(ages))
@@ -329,8 +349,15 @@ get.best.guess.msm.proportions <- function(location,
         if (length(state.counties) == 0)
             next
 
-        targets = get.brfss.msm.race.ratio.targets(brfss, state, reference.race = reference.race)
-        shares = solve.within.county.msm.race.shares(state, targets, years = years,
+        targets = get.brfss.msm.race.ratio.targets(brfss, state, reference.race = reference.race,
+                                                   use.all.state.fallback = !na.if.no.brfss)
+        if (any(is.na(targets$ratios)) || is.na(targets$reference.share))
+        {
+            if (na.if.no.brfss)
+                return (NA)
+            stop(paste0("Cannot get best-guess msm proportions: no usable BRFSS proportion msm by race for '", state, "'"))
+        }
+        shares = solve.within.county.msm.race.shares(state, targets, years = census.years,
                                                      brfss.races = brfss.races, reference.race = reference.race)
         shares.by.county[state.counties, ] = rep(shares[brfss.races], each = length(state.counties))
     }
@@ -382,6 +409,53 @@ get.best.guess.msm.proportions <- function(location,
         
         dim.names = dimnames(fitted.n.msm)[keep.dimensions]
         
+        dim(rv) = sapply(dim.names, length)
+        dimnames(rv) = dim.names
+        rv
+    }
+}
+
+## get.msm.race.risk.ratios ----
+#'
+#' @title get.msm.race.risk.ratios
+#' @description Ratio of the proportion of men who are MSM in each race to the proportion in the reference
+#'   race ('other' by default), from get.best.guess.msm.proportions(). With the default races this gives
+#'   black vs. other and hispanic vs. other.
+#' @param ... passed on to get.best.guess.msm.proportions() (location, specification.metadata, years,
+#'   ages, keep.age). keep.race and return.proportions are always TRUE here, since ratios of proportions
+#'   by race are needed.
+#' @param reference.race race the others are divided by
+#' @return if keep.age = F, a named vector [race]; if keep.age = T, an array [age x race]. The reference race is left out.
+get.msm.race.risk.ratios <- function(..., reference.race = 'other')
+{
+    args = list(...)
+    if (!is.null(args$keep.race) && !isTRUE(args$keep.race))
+        stop("get.msm.race.risk.ratios: keep.race must be TRUE (ratios are by race)")
+    if (!is.null(args$return.proportions) && !isTRUE(args$return.proportions))
+        stop("get.msm.race.risk.ratios: return.proportions must be TRUE (ratios are of proportions)")
+    args$keep.race = TRUE
+    args$return.proportions = TRUE
+
+    p = do.call(get.best.guess.msm.proportions, args)
+
+    races = dimnames(p)$race
+    if (!(reference.race %in% races))
+        stop(paste0("get.msm.race.risk.ratios: reference race '", reference.race, "' is not one of the races (",
+                    paste(races, collapse = ', '), ")"))
+    other.races = setdiff(races, reference.race)
+
+    # divide each race by the reference race (within each age, if age is kept)
+    ref = array.access(p, race = reference.race)
+    rv = sapply(other.races, function(r){ as.numeric(array.access(p, race = r)) / as.numeric(ref) })
+
+    if (length(dim(p)) == 1)
+    {
+        names(rv) = other.races
+        rv
+    }
+    else
+    {
+        dim.names = c(dimnames(p)[setdiff(names(dimnames(p)), 'race')], list(race = other.races))
         dim(rv) = sapply(dim.names, length)
         dimnames(rv) = dim.names
         rv

@@ -239,7 +239,7 @@ historical.diagnosis.likelihood.instructions <-
             #
             # piecewise penalty
             logp_annual = 0 #by default
-            #
+            # browser()
             total.logp = lapply(ratio, function(r){
                 # penalty = normal density of log(ratio), centered at log(threshold)
                 # 1. we subtract the density at the threshold, so the penalty is 0 at the threshold and only gets more negative further away
@@ -256,8 +256,8 @@ historical.diagnosis.likelihood.instructions <-
                     logp_annual   <- dnorm(log(r),     mean = log(max_r), sd = sd_high, log = TRUE) -
                         dnorm(log(max_r), mean = log(max_r), sd = sd_high, log = TRUE)
                 }
-                #
-                logp_annual
+                # Return with added log(1/r) to make it continuous and lognormal
+                logp_annual + log(1/r)
             })
             #
             total.logp = sum(unlist(total.logp))
@@ -281,6 +281,94 @@ historical.diagnosis.likelihood.instructions <-
                 max.ratio       = max(NATIONAL_TOTAL_DIAGNOSIS_RATIO, na.rm=T),
                 min.ratio       = min(NATIONAL_TOTAL_DIAGNOSIS_RATIO, na.rm=T),
                 sdlog           = sd(log(NATIONAL_TOTAL_DIAGNOSIS_RATIO), na.rm=T)
+            )
+        },
+        weights = 1
+    )
+
+#** PROPORTION MSM ** ----
+#** PROPORTION MSM (among males; Emory county-level estimates, unstratified) ** ----
+# Sim outcome 'proportion.msm' = population.msm / population.male (denominator: population.male)
+proportion.msm.unstratified.likelihood.instructions =
+    create.basic.likelihood.instructions(outcome.for.sim  = "proportion.msm",
+                                         outcome.for.data = "proportion.msm",
+                                         from.year = 2010,
+                                         error.variance.type = 'sd',
+                                         error.variance.term = 0.02,
+                                         observation.correlation.form = 'compound.symmetry',
+                                         equalize.weight.by.year = T,
+                                         na.rm = T
+    )
+## Custom likelihood (TEMPLATE - fill in) ----
+prop.msm.likelihood.instructions <-
+    create.custom.likelihood.instructions(
+        name = "prop.msm.likelihood",
+        compute.function = function(sim, data, weights, log = T) {
+            vals <- sim$optimized.get(data$get.instr) # simulated values
+            # browser()
+            # vals: year x race (proportion MSM)
+            # Build residual matrix: year x race, on the log-ratio scale
+            resid <- t(sapply(data$years, function(y) {
+                sim.p      <- vals[y, ]
+                sim.ratios <- sim.p[names(sim.p) != data$reference.race] / sim.p[data$reference.race]
+                obs.ratios <- data$data.ratios[[y]]
+                log(sim.ratios[names(obs.ratios)]) - log(obs.ratios)
+            }))
+            if (length(data$years) == 1) resid <- matrix(resid, nrow = 1)
+
+            # Multivariate normal across years, independently per race, with
+            # compound-symmetry covariance: Sigma = s2 * ((1 - rho) * I + rho * J)
+            n     <- nrow(resid)
+            rho   <- data$rho
+            s2    <- data$sdlog^2 / weights
+            sigma <- s2 * ((1 - rho) * diag(n) + rho * matrix(1, n, n))
+
+            # Assumes black vs. other ratio is independent of hispanic vs. other ratio?
+            total.logp <- sum(apply(resid, 2, function(e) {
+                mvtnorm::dmvnorm(x = e, mean = rep(0, n), sigma = sigma, log = TRUE)
+            }))
+
+            if (log) total.logp else exp(total.logp)
+        },
+        # Runs ONCE when the likelihood is instantiated (version x location);
+        # the returned list is handed to compute.function as `data` on every call.
+        get.data.function = function(version, location) {
+            sim.meta  <- get.simulation.metadata(version = version, location = location)
+            spec.meta <- get.specification.metadata(version = version, location = location)
+
+            years          <- 2014:2024 # TODO
+            reference.race <- 'other'
+
+            # browser()
+            # Data-side race risk ratios, one entry per year; years that fail / are NA are skipped
+            data.ratios <- lapply(years, function(y) {
+                tryCatch(
+                    get.msm.race.risk.ratios(location = location,
+                                             specification.metadata = spec.meta,
+                                             census.years = y,
+                                             brfss.years = y,
+                                             keep.age = F,
+                                             na.if.no.brfss = T,
+                                             reference.race = reference.race), # TODO: check args
+                    error = function(e) NULL)
+            })
+            names(data.ratios) <- as.character(years)
+            data.ratios <- Filter(function(r) !is.null(r) && !any(is.na(r)), data.ratios)
+
+            get.instr <- sim.meta$prepare.optimized.get.instructions(
+                outcome                   = "proportion.msm", # TODO
+                dimension.values          = list(year = as.numeric(names(data.ratios))),
+                keep.dimensions           = c("year", "race"),
+                drop.single.sim.dimension = TRUE
+            )
+
+            list(
+                get.instr      = get.instr,
+                years          = names(data.ratios),
+                data.ratios    = data.ratios, # named list: year -> ratio vector (non-reference races)
+                reference.race = reference.race,
+                sdlog          = log(1.5), # TODO: 1 SD = off by a factor of 1.5
+                rho            = 0.8       # TODO: correlation of log-ratio errors across years (must be < 1)
             )
         },
         weights = 1
@@ -464,6 +552,8 @@ penalty.ps.diag.growth.likelihood.instructions =
         },
         weights = 1
     )
+
+
 
 ##---- (NEW) Nested proportion likelihood: proportion of male ps.diagnosis among MSM ----
 proportion.male.diagnosis.among.msm.nested.likelihood.instructions <-

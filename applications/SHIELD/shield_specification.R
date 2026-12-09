@@ -1608,9 +1608,35 @@ track.cumulative.outcome(SHIELD.SPECIFICATION,
                                                                     axis.name = 'Persons',
                                                                     units = 'persons',
                                                                     singular.unit = 'person'),
-                         corresponding.data.outcome = 'estimated.count.msm',
+                         corresponding.data.outcome = NULL,
                          subset.dimension.values = list(sex="msm"),
-                         keep.dimensions = c('location')
+                         keep.dimensions = c('location', "race")
+                         )
+track.cumulative.outcome(SHIELD.SPECIFICATION,
+                         name = "population.male",
+                         value = "population",
+                         outcome.metadata = create.outcome.metadata(display.name = 'Male Population',
+                                                                    description = 'Population size among males (MSM + heterosexual males)',
+                                                                    scale = 'non.negative.number',
+                                                                    axis.name = 'Persons',
+                                                                    units = 'persons',
+                                                                    singular.unit = 'person'),
+                         corresponding.data.outcome = NULL,
+                         subset.dimension.values = list(sex = c("msm", "heterosexual_male")),
+                         keep.dimensions = c('location', "race")
+                         )
+track.cumulative.outcome(SHIELD.SPECIFICATION,
+                         name = "proportion.msm",
+                         value = expression(population.msm / population.male),
+                         denominator.outcome = 'population.male',
+                         outcome.metadata = create.outcome.metadata(display.name = 'Proportion MSM',
+                                                                    description = 'Proportion of the male population that is MSM',
+                                                                    scale = 'proportion',
+                                                                    axis.name = 'Proportion',
+                                                                    units = '%',
+                                                                    singular.unit = '%'),
+                         # corresponding.data.outcome = 'proportion.msm',
+                         keep.dimensions = c('location', "race")
                          )
  
 
