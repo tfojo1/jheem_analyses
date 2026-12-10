@@ -1,7 +1,7 @@
 {
   "metadata": {
     "generated_from": "syphilis.manager_section3",
-    "generated_at": "2026-12-09 20:36:52"
+    "generated_at": "2026-12-10 22:56:06"
   },
   "outcomes": {
     "population": {
@@ -7099,7 +7099,7 @@
         }
       }
     },
-    "proportion.msm.n": {
+    "proportion.msm.n.eff": {
       "scale": "non.negative.number",
       "denominator_outcome": {},
       "sources": {
