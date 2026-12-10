@@ -28,14 +28,14 @@ data.manager$register.outcome(
     units = 'count',
     description = "Adult Population Estimate"))
 
-data.manager$register.outcome( #Weighted BRFSS denominator for proportion.msm (copied from the HIV manager)
-    'proportion.msm.n',
+data.manager$register.outcome( #Effective sample size of the BRFSS proportion.msm estimate (replaces proportion.msm.n, Dec 2026)
+    'proportion.msm.n.eff',
     metadata = create.outcome.metadata(
         scale = 'non.negative.number',
-        display.name = 'Proportion msm n value from BRFSS',
-        axis.name = 'Proportion msm n value from BRFSS',
-        units = '%',
-        description = "Proportion msm n value from BRFSS"))
+        display.name = 'Effective sample size for proportion msm from BRFSS',
+        axis.name = 'Effective sample size for proportion msm from BRFSS',
+        units = 'count',
+        description = "Kish effective sample size for BRFSS proportion msm: (sum of weights)^2 / sum of squared weights"))
 
 data.manager$register.outcome(
   'proportion.msm',

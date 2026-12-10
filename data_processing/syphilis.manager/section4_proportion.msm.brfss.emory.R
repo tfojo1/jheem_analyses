@@ -17,6 +17,7 @@ calc.msm = function(data, strata = character(), national = FALSE) {
         summarise(
             msm_total  = sum(msm * `_LLCPWT`),
             n_weighted = sum(`_LLCPWT`),
+            n_eff      = sum(`_LLCPWT`)^2 / sum(`_LLCPWT`^2),   #Kish effective sample size, used for proportion.msm.n.eff
             value      = msm_total / n_weighted,
             .groups = "drop"
         ) %>%
@@ -94,21 +95,23 @@ for (data in data.list.brfss.msm.all.put) {
 }
 
 
-# Adding "proportion.msm.n" from BRFSS ------------------------------------
-#Mirrors the HIV manager (hiv.surveillance.manager/msm.R): the n value is the
-#weighted count of men with a sexual orientation response (n_weighted), i.e. the
-#denominator of proportion.msm. Same strata as above: total, race, age for
-#state and national. No sex column, to match proportion.msm here.
+# Adding "proportion.msm.n.eff" from BRFSS --------------------------------
+#Effective sample size behind each proportion.msm estimate (Kish):
+#(sum of the BRFSS weights)^2 / (sum of the squared weights), over the same men
+#used for proportion.msm (males with a sexual orientation response).
+#Same strata as above: total, race, age for state and national. No sex column,
+#to match proportion.msm here. Replaces 'proportion.msm.n' (weighted count) in
+#the syphilis manager only; the HIV manager still has proportion.msm.n.
 
-data.list.brfss.msm.n.put = lapply(data.list.brfss.msm.all.put, function(data) {
+data.list.brfss.msm.n.eff.put = lapply(data.list.brfss.msm.all.put, function(data) {
     data %>%
-        select(-msm_total, -value) %>%
-        rename(value = n_weighted) %>%
-        mutate(outcome = "proportion.msm.n") %>%
+        select(-msm_total, -n_weighted, -value) %>%
+        rename(value = n_eff) %>%
+        mutate(outcome = "proportion.msm.n.eff") %>%
         as.data.frame()
 })
 
-for (data in data.list.brfss.msm.n.put) {
+for (data in data.list.brfss.msm.n.eff.put) {
 
     data.manager$put.long.form(
         data = data,
@@ -119,7 +122,7 @@ for (data in data.list.brfss.msm.n.put) {
             year = "2013-2024",
             access.date= "08-21-25",
             url = "https://www.cdc.gov/brfss/index.html",
-            details = "BRFSS Survey Data. Weighted count of men with a sexual orientation response (denominator for proportion.msm)."))
+            details = "BRFSS Survey Data. Kish effective sample size for proportion.msm: (sum of weights)^2 / sum of squared weights, among men with a sexual orientation response."))
 }
 
 
