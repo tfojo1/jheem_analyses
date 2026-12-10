@@ -149,7 +149,6 @@ show("Baltimore race ratio, best guess (share / other share)", best.guess.ratio)
 # ****************************************************************************************************
 cat("\n==================== STEP 2. WHAT THE BEST GUESS USED ====================\n")
 brfss <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
-                                   dimension.values = list(sex = "male"),
                                    keep.dimensions = c("year", "location", "race"))
 brfss <- apply(brfss, c("year", "location", "race"), mean, na.rm = TRUE)
 targets <- get.brfss.msm.race.ratio.targets(brfss, STATE)

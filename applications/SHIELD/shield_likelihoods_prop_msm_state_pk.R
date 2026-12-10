@@ -106,7 +106,6 @@ proportion.msm.state.likelihood.instructions.shield <- create.custom.likelihood.
 
         ## STEP 3. BRFSS: yearly log race ratios for every state, and the BRFSS noise ----
         b <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
-                                       dimension.values = list(sex = "male"),
                                        keep.dimensions = c("year", "location", "race"))
         b <- apply(b, c("year", "location", "race"), mean, na.rm = TRUE)            # year x state x race
         lr <- log(b[, , settings$races, drop = FALSE] / as.vector(b[, , "other"]))

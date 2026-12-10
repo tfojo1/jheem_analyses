@@ -175,7 +175,7 @@ print(data.frame(year = years,
 # ****************************************************************************************************
 cat("\n==================== STEP 5. BRFSS FOR MARYLAND ====================\n")
 b <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
-                               dimension.values = list(sex = "male", location = STATE),
+                               dimension.values = list(location = STATE),
                                keep.dimensions = c("year", "race"))
 b <- apply(b, c("year", "race"), mean, na.rm = TRUE)
 b <- b[!is.na(b[, "other"]), ]
@@ -186,7 +186,6 @@ print(data.frame(year = rownames(b), round(b, 4),
 
 # BRFSS noise: for every state with 3+ years, the spread (sd) of its yearly log ratios; then the median over states
 all.b <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
-                                   dimension.values = list(sex = "male"),
                                    keep.dimensions = c("year", "location", "race"))
 all.b <- apply(all.b, c("year", "location", "race"), mean, na.rm = TRUE)     # year x state x race
 noise.sd <- sapply(c(black = "black", hispanic = "hispanic"), function(r) {

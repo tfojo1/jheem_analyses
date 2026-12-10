@@ -75,7 +75,7 @@ run.current.code <- function(location, brfss.shares = NULL, show = TRUE) {
     # STEP 3 (lines 222-228): BRFSS proportion MSM by race for the state(s), averaged over years and states
     if (is.null(brfss.shares)) {
         brfss <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
-                                           dimension.values = list(location = states, sex = "male"),
+                                           dimension.values = list(location = states),
                                            keep.dimensions = c("year", "location", "race"))
         brfss.shares <- apply(brfss, "race", mean, na.rm = TRUE)
     }

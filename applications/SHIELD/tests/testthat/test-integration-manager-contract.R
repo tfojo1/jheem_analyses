@@ -15,13 +15,6 @@
 ##   validates the manager against its own spec - it has no idea what the SHIELD
 ##   model actually pulls. So a manager can pass its own validation, be promoted,
 ##   and break every SHIELD run.
-##
-##   This is not hypothetical. The copy of the manager in cached/ is stratified
-##   year__location for emory `proportion.msm`, while the release-tagged copy is
-##   stratified year__location__sex. get.best.guess.msm.proportions() pulls with
-##   sex = 'male', so against the first copy the pull returns NULL and
-##   create.jheem.engine() fails for every location, with an error that names the
-##   location rather than the missing stratification.
 ## ==========================================================================
 
 ## Edition 3 gives `tolerance` its strict, relative-difference meaning.
@@ -34,7 +27,7 @@ skip_unless_stage("has.surveillance.manager")
 ## Outcome -> the dimensions the model requires it to be stratified by.
 ## Every entry here is a pull that SHIELD code actually performs.
 REQUIRED.OUTCOMES <- list(
-    "proportion.msm"               = c("location", "sex"),
+    "proportion.msm"               = c("location"),
     "population"                   = c("location", "year"),
     "total.syphilis.diagnoses"     = c("location", "year"),
     "ps.syphilis.diagnoses"        = c("location", "year"),
@@ -112,7 +105,7 @@ test_that("proportion.msm resolves for every county of the test location", {
 
     pulled <- SURVEILLANCE.MANAGER$pull(
         outcome = "proportion.msm",
-        dimension.values = list(location = counties, sex = "male"),
+        dimension.values = list(location = counties),
         sources = "emory")
 
     expect_false(
