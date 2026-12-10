@@ -111,10 +111,10 @@ test_that("proportion.msm resolves for every county of the test location", {
     expect_false(
         is.null(pulled),
         info = paste0(
-            "SURVEILLANCE.MANAGER$pull('proportion.msm', sex = 'male', ",
+            "SURVEILLANCE.MANAGER$pull('proportion.msm', ",
             "sources = 'emory') returned NULL for the counties of ",
             SHIELD.TEST.LOCATION, ". create.jheem.engine() will fail for every ",
-            "location. Check that the emory slice is still stratified by sex."))
+            "location. Check that the emory slice is still stratified by location."))
 
     skip_if(is.null(pulled))
     expect_setequal(dimnames(pulled)$location, counties)

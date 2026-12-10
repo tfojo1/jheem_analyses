@@ -311,7 +311,7 @@ get.best.guess.msm.proportions <- function(location,
     
     # step2: BRFSS proportion msm by year, state and race (men; 3 JHEEM races: black, hispanic, other)
     # we name the source so a future race-stratified source can't be mixed in
-    brfss.dimension.values = list(sex = 'male')
+    brfss.dimension.values = list()
     if (!is.null(brfss.years))
         brfss.dimension.values$year = as.character(brfss.years)
     brfss = SURVEILLANCE.MANAGER$pull(outcome = 'proportion.msm',
