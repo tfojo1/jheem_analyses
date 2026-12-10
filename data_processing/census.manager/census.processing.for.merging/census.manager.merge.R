@@ -50,3 +50,8 @@ if (write.shared) {
     filename <- file.path(ARCHIVE_DIR, paste0("census.manager_", timestamp, ".rdata"))
     save(census.manager, file=filename)
 }
+
+
+# Save smaller version of Census Manager: ---------------------------------
+source('data_processing/census.manager/create.smaller.census.manager.R')
+
