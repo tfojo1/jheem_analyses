@@ -761,6 +761,10 @@ lik.inst.stage0=join.likelihood.instructions(
     fertility.age.race.only.twoway.likelihood.instructions,
     immigration.age.sex.race.oneway.likelihood.instructions,
     emigration.age.sex.race.oneway.likelihood.instructions,
+    
+    proportion.msm.unstratified.likelihood.instructions,
+    prop.msm.rr.likelihood.instructions,
+    
     #
     join.likelihood.instructions(
         ps.diagnosis.unstratified.likelihood.instructions,
