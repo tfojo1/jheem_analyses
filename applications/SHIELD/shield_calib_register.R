@@ -20,6 +20,23 @@ par.aliases.transmission = list(
     trate.5 = c("transmission.rate.multiplier.msm2022", "transmission.rate.multiplier.heterosexual2022")
 )
 
+# Recalibrating demographics with newly created proportion MSM likelihoods
+register.calibration.info("calib.12.11.stage0",
+                          likelihood.instructions = lik.inst.stage0,
+                          data.manager = SURVEILLANCE.MANAGER,
+                          end.year = 2030,
+                          fixed.initial.parameter.values = c("global.transmission.rate.msm"=1.6,
+                                                             "global.transmission.rate.het"=1.6),
+                          parameter.names = c(POPULATION.PARAMETERS.PRIOR@var.names,
+                                              AGING.PARAMETERS.PRIOR@var.names,
+                                              "global.transmission.rate.msm",
+                                              "global.transmission.rate.het",
+                                              "ratio.of.undiagnosed.to.diagnosed.1970",
+                                              "prp.infections.among.msm.1970"),
+                          parameter.aliases = par.aliases.transmission,
+                          n.iter = 15000, thin = 50, is.preliminary = T, max.run.time.seconds = 30, description = "NA"
+)
+
 
 register.calibration.info("calib.v2.11.25.s0",
                           likelihood.instructions = lik.inst.stage0,
