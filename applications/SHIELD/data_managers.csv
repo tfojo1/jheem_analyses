@@ -7,4 +7,4 @@
 # (syphilis-manager-v2026.11.09 exists but was not promoted; it differs in deaths, immigration, emigration)
 name,file,release
 syphilis,syphilis.manager.rdata,syphilis-manager-latest
-census,census.manager.rdata,census-manager-v2026.11.05
+census,census.manager.rdata,census-manager-latest
