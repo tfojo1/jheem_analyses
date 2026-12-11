@@ -1,0 +1,382 @@
+---
+title: "How prop.msm.rr.invert works: step by step for the Baltimore MSA"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+---
+
+```{r setup, include = FALSE}
+# Knit from anywhere: everything runs from the jheem_analyses folder (three levels up from this file)
+knitr::opts_knit$set(root.dir = normalizePath(file.path(dirname(knitr::current_input(dir = TRUE)), "../../..")))
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5)
+```
+
+`prop.msm.rr.invert()` in `R/shield_prop_msm_rr_likelihood_helpers.R` answers one question:
+
+> Which within-county ratios θ (Black/other) and φ (Hispanic/other), applied in every county, would give this region these regional ratios?
+
+The likelihood needs this answer because a simulation reports the MSA's ratios, not θ and φ. Once θ and φ are known, the state's ratios follow by running the forward calculation on the state's counties.
+
+This document opens up every step for the Baltimore MSA (C.12580):
+
+1. The forward calculation the function inverts.
+2. The equations it solves.
+3. Newton's method, one iteration written out in full.
+4. All iterations, as a table and as a path on a plot.
+5. Checks that the answer is right and unique.
+
+Only Emory county proportions MSM and census counts are needed; no BRFSS data.
+
+# 0. Load data and code
+
+```{r load}
+suppressMessages({library(jheem2); library(locations); library(ggplot2)})
+
+MSA <- "C.12580"
+
+load("../../cached/data-managers/syphilis.manager.rdata/syphilis-manager-v2026.12.10/syphilis.manager.rdata")
+SURVEILLANCE.MANAGER <- syphilis.manager
+load("../../cached/data-managers/census.manager.rdata/census-manager-v2026.11.05/census.manager.rdata")
+CENSUS.MANAGER <- census.manager
+CENSUS.AGES <- as.character(sort(parse.age.strata.names(CENSUS.MANAGER$ontologies$single.year.age.census$age)$lower))
+
+source("commoncode/cache_object_for_version_functions.R")
+source("applications/SHIELD/R/shield_msm_proportions.R")
+source("applications/SHIELD/R/shield_prop_msm_rr_likelihood_helpers.R")
+
+theme_set(theme_minimal(base_size = 12))
+
+d <- prop.msm.rr.county.data(get.contained.locations(MSA, "county"), require.all = TRUE)
+d$name <- unname(get.location.name(rownames(d)))
+knitr::kable(transform(d[, c("name", "p", "b", "h", "o")], p = round(p, 4), b = round(b), h = round(h), o = round(o)),
+             row.names = FALSE,
+             caption = "Baltimore MSA counties: Emory proportion MSM (p) and adult men by race (b = Black, h = Hispanic, o = other)")
+```
+
+The function being explained, printed exactly as it is in the likelihood file:
+
+```{r show-function}
+prop.msm.rr.invert
+```
+
+# 1. The forward calculation: (θ, φ) → regional ratios
+
+`prop.msm.rr.invert()` inverts `prop.msm.rr.regional()`, so start there. Pick any θ and φ, say θ = 1.5 and φ = 0.8. In each county:
+
+- The total number of MSM is fixed by Emory: p<sub>i</sub> × n<sub>i</sub>, where n<sub>i</sub> = b<sub>i</sub> + h<sub>i</sub> + o<sub>i</sub>.
+- The proportions by race are θw<sub>i</sub>, φw<sub>i</sub> and w<sub>i</sub>. They must add up to that total: θw<sub>i</sub>b<sub>i</sub> + φw<sub>i</sub>h<sub>i</sub> + w<sub>i</sub>o<sub>i</sub> = p<sub>i</sub>n<sub>i</sub>.
+- Solving for the other-race proportion gives w<sub>i</sub> = p<sub>i</sub>n<sub>i</sub> / (θb<sub>i</sub> + φh<sub>i</sub> + o<sub>i</sub>).
+
+```{r forward-counties}
+theta.ex <- 1.5; phi.ex <- 0.8
+
+fw <- with(d, data.frame(
+    name    = name,
+    n       = b + h + o,
+    p       = p,
+    w       = p * (b + h + o) / (theta.ex * b + phi.ex * h + o)))
+fw$p.black    <- theta.ex * fw$w
+fw$p.hispanic <- phi.ex * fw$w
+fw$p.other    <- fw$w
+fw$check      <- (fw$p.black * d$b + fw$p.hispanic * d$h + fw$p.other * d$o) / fw$n # should equal p
+
+knitr::kable(transform(fw, n = round(n), p = round(p, 4), w = round(w, 4), p.black = round(p.black, 4),
+                       p.hispanic = round(p.hispanic, 4), p.other = round(p.other, 4), check = round(check, 4)),
+             row.names = FALSE,
+             caption = "Within each county, at θ = 1.5 and φ = 0.8 ('check' reproduces Emory's p)")
+```
+
+Then pool the counties. Each race's regional proportion is its county proportions averaged with that race's men as weights:
+
+```{r forward-region}
+region <- c(black    = sum(fw$p.black * d$b) / sum(d$b),
+            hispanic = sum(fw$p.hispanic * d$h) / sum(d$h),
+            other    = sum(fw$p.other * d$o) / sum(d$o))
+ratios <- region[c("black", "hispanic")] / region["other"]
+
+knitr::kable(data.frame(race = names(region), regional.proportion = round(region, 5),
+                        ratio.to.other = round(c(ratios, 1), 4),
+                        within.county.ratio = c(theta.ex, phi.ex, 1)),
+             row.names = FALSE, caption = "Pooled over the MSA")
+
+cat("By hand:              ", round(log(ratios), 6), "\n")
+cat("prop.msm.rr.regional: ", round(prop.msm.rr.regional(d, theta.ex, phi.ex), 6), "  (log ratios)\n")
+```
+
+The regional ratios are close to θ and φ but not equal. The difference is the composition factor: whether a race lives mostly in counties with high or low w<sub>i</sub>.
+
+# 2. The equations being solved
+
+`prop.msm.rr.invert()` runs this calculation backwards. Given a target pair of regional log ratios, it finds the log θ and log φ that produce them. It works with u = (log θ, log φ) and the **residual**
+
+r(u) = prop.msm.rr.regional(d, e<sup>u<sub>1</sub></sup>, e<sup>u<sub>2</sub></sup>) − target,
+
+which is the function `f` inside it. The answer is the u where both parts of r are zero.
+
+As the target, take the ratios the forward calculation just produced. The right answer is then known in advance: θ = 1.5, φ = 0.8.
+
+```{r target}
+target <- prop.msm.rr.regional(d, theta.ex, phi.ex)
+f <- function(u) prop.msm.rr.regional(d, exp(u[1]), exp(u[2])) - target
+round(exp(target), 4)
+```
+
+The two residuals over a range of (θ, φ): the solution is where both zero lines cross.
+
+```{r residual-surface, fig.height = 6}
+gs <- seq(log(0.4), log(3), length.out = 120)
+surf <- expand.grid(u1 = gs, u2 = gs)
+res <- t(apply(surf, 1, f))
+surf$r.black <- res[, "black"]; surf$r.hispanic <- res[, "hispanic"]
+
+ratio.breaks <- c(0.5, 0.75, 1, 1.5, 2, 3)
+ggplot(surf, aes(u1, u2)) +
+    geom_contour(aes(z = r.black, colour = "Black residual"), breaks = seq(-2, 2, 0.25), alpha = 0.35) +
+    geom_contour(aes(z = r.hispanic, colour = "Hispanic residual"), breaks = seq(-2, 2, 0.25), alpha = 0.35) +
+    geom_contour(aes(z = r.black, colour = "Black residual"), breaks = 0, linewidth = 1.3) +
+    geom_contour(aes(z = r.hispanic, colour = "Hispanic residual"), breaks = 0, linewidth = 1.3) +
+    annotate("point", x = log(theta.ex), y = log(phi.ex), size = 3) +
+    scale_x_continuous(breaks = log(ratio.breaks), labels = ratio.breaks) +
+    scale_y_continuous(breaks = log(ratio.breaks), labels = ratio.breaks) +
+    scale_colour_manual(values = c("Black residual" = "#c0392b", "Hispanic residual" = "#2471a3")) +
+    labs(x = "θ (log scale)", y = "φ (log scale)", colour = NULL,
+         title = "Residual contours (thick = zero); the black point is the answer") +
+    coord_equal()
+```
+
+The Black zero line is nearly vertical and the Hispanic one nearly horizontal. So the Black ratio depends mostly on θ, the Hispanic ratio mostly on φ, and each only a little on the other. This is why the problem is easy to solve, and why it has one answer.
+
+# 3. One Newton iteration, written out
+
+Newton's method replaces r with a straight-line (linear) approximation near the current guess u, and jumps to where that approximation is zero:
+
+r(u − s) ≈ r(u) − J s = 0, so the step is s = J<sup>−1</sup> r(u),
+
+where J is the 2 × 2 **Jacobian**: how much each residual changes per unit change in log θ and log φ.
+
+The function starts at u = target, meaning θ and φ equal to the regional ratios. This assumes a composition factor of 1, which is usually close. To make the steps visible, this section starts further away, at θ = φ = 1 (u = 0).
+
+**(a) Residual at the start.**
+
+```{r iter-a}
+u <- c(0, 0)
+r <- f(u)
+r
+```
+
+Both residuals are nonzero: θ = φ = 1 doesn't give the target ratios.
+
+**(b) Jacobian by central differences.** Nudge each coordinate by h = 10<sup>−6</sup> both ways, and see how r moves. Column 1 is the effect of log θ; column 2 the effect of log φ.
+
+```{r iter-b}
+h <- 1e-6
+col.theta <- (f(u + c(h, 0)) - f(u - c(h, 0))) / (2 * h)
+col.phi   <- (f(u + c(0, h)) - f(u - c(0, h))) / (2 * h)
+J <- cbind(`d / d log theta` = col.theta, `d / d log phi` = col.phi)
+round(J, 5)
+```
+
+How to read it:
+
+- **Hispanic diagonal, close to 1:** raising φ by 10% raises the Hispanic regional ratio by about 10%.
+- **Black diagonal, about 0.8:** raising θ by 10% raises the Black regional ratio by only about 8%. Each county's MSM total is fixed by Emory. A higher θ assigns more of it to Black men, so w<sub>i</sub> falls most in the counties with the largest Black share. That partly offsets the increase.
+- **Off-diagonals, small but not zero:** raising θ shifts w<sub>i</sub> in every county, which moves the Hispanic ratio a little. The reverse effect is smaller still.
+
+**(c) Solve J s = r.**
+
+```{r iter-c}
+s <- solve(J, r)
+s
+cat("Check J %*% s - r:", signif(J %*% s - r, 3), "\n")
+```
+
+**(d) Damping.** If any part of the step is longer than 1 on the log scale (a factor of e ≈ 2.7), the whole step is shrunk so its largest part is exactly 1. This guards against a wild jump when the starting point is far away. Here:
+
+```{r iter-d}
+damp <- min(1, 1 / max(abs(s)))
+cat("largest |step| =", round(max(abs(s)), 4), " -> damping factor =", damp, "\n")
+s <- s * damp
+```
+
+**(e) Update.**
+
+```{r iter-e}
+u.new <- u - s
+data.frame(quantity = c("log theta", "log phi"), before = u, step = -s, after = u.new,
+           theta.or.phi.after = exp(u.new), answer = c(theta.ex, phi.ex))
+cat("Residual after one step:", signif(f(u.new), 3), "  (was", signif(r, 3), ")\n")
+```
+
+One step has nearly solved it: the largest residual fell about a hundredfold.
+
+# 4. All iterations
+
+The copy below is line-for-line the same loop as `prop.msm.rr.invert()`, but it records each iteration. The last chunk of this section checks that it returns the same answer as the real function.
+
+```{r traced}
+invert.traced <- function(d, target, start = target, tol = 1e-10, max.iter = 100)
+{
+    f <- function(u) prop.msm.rr.regional(d, exp(u[1]), exp(u[2])) - target
+    u <- start
+    rec <- list()
+    for (i in 1:max.iter)
+    {
+        r <- f(u)
+        if (max(abs(r)) < tol)
+        {
+            rec[[i]] <- data.frame(iter = i - 1, log.theta = u[1], log.phi = u[2], r.black = r[1], r.hispanic = r[2],
+                                   max.abs.r = max(abs(r)), J11 = NA, J12 = NA, J21 = NA, J22 = NA, damping = NA)
+            return(list(u = u, trace = do.call(rbind, rec)))
+        }
+        h <- 1e-6
+        J <- cbind((f(u + c(h, 0)) - f(u - c(h, 0))) / (2 * h),
+                   (f(u + c(0, h)) - f(u - c(0, h))) / (2 * h))
+        step <- solve(J, r)
+        damp <- min(1, 1 / max(abs(step)))
+        rec[[i]] <- data.frame(iter = i - 1, log.theta = u[1], log.phi = u[2], r.black = r[1], r.hispanic = r[2],
+                               max.abs.r = max(abs(r)), J11 = J[1, 1], J12 = J[1, 2], J21 = J[2, 1], J22 = J[2, 2],
+                               damping = damp)
+        u <- u - step * damp
+    }
+    warning("did not converge")
+    list(u = u, trace = do.call(rbind, rec))
+}
+
+show.trace <- function(tr, caption)
+    knitr::kable(transform(tr, theta = round(exp(log.theta), 6), phi = round(exp(log.phi), 6),
+                           r.black = signif(r.black, 3), r.hispanic = signif(r.hispanic, 3),
+                           max.abs.r = signif(max.abs.r, 3),
+                           J11 = round(J11, 4), J12 = round(J12, 4), J21 = round(J21, 4), J22 = round(J22, 4),
+                           log.theta = NULL, log.phi = NULL)[, c("iter", "theta", "phi", "r.black", "r.hispanic",
+                                                                 "max.abs.r", "J11", "J12", "J21", "J22", "damping")],
+                 row.names = FALSE, caption = caption)
+```
+
+**From the default start (u = target)**, as the likelihood uses it:
+
+```{r trace-default}
+run.default <- invert.traced(d, target)
+show.trace(run.default$trace, "Iterations from the default start; J = Jacobian, last row = converged")
+```
+
+**From θ = φ = 1**, as in section 3:
+
+```{r trace-one}
+run.one <- invert.traced(d, target, start = c(0, 0))
+show.trace(run.one$trace, "Iterations from θ = φ = 1")
+```
+
+**From a deliberately bad start (θ = 10, φ = 0.1)**, where damping is needed:
+
+```{r trace-far}
+run.far <- invert.traced(d, target, start = log(c(10, 0.1)))
+show.trace(run.far$trace, "Iterations from θ = 10, φ = 0.1 (damping < 1 = step shortened)")
+```
+
+The paths, drawn on the residual contours from section 2:
+
+```{r paths, fig.height = 6}
+paths <- rbind(transform(run.default$trace, start = "default (u = target)"),
+               transform(run.one$trace, start = "θ = φ = 1"),
+               transform(run.far$trace, start = "θ = 10, φ = 0.1"))
+gs2 <- seq(log(0.08), log(12), length.out = 150)
+surf2 <- expand.grid(u1 = gs2, u2 = gs2)
+res2 <- t(apply(surf2, 1, f))
+surf2$r.black <- res2[, "black"]; surf2$r.hispanic <- res2[, "hispanic"]
+ratio.breaks2 <- c(0.1, 0.25, 0.5, 1, 2, 4, 10)
+
+ggplot() +
+    geom_contour(data = surf2, aes(u1, u2, z = r.black), breaks = 0, colour = "#c0392b", linewidth = 1) +
+    geom_contour(data = surf2, aes(u1, u2, z = r.hispanic), breaks = 0, colour = "#2471a3", linewidth = 1) +
+    geom_path(data = paths, aes(log.theta, log.phi, linetype = start), arrow = arrow(length = unit(0.12, "inches"))) +
+    geom_point(data = paths, aes(log.theta, log.phi, shape = start), size = 2.5) +
+    scale_x_continuous(breaks = log(ratio.breaks2), labels = ratio.breaks2) +
+    scale_y_continuous(breaks = log(ratio.breaks2), labels = ratio.breaks2) +
+    labs(x = "θ (log scale)", y = "φ (log scale)", linetype = "Start", shape = "Start",
+         title = "Newton paths (red / blue = zero lines of the Black / Hispanic residuals)") +
+    coord_equal()
+```
+
+How fast the residual shrinks. Newton's method roughly squares the error each step once it is close: 10<sup>−2</sup> → 10<sup>−4</sup> → 10<sup>−8</sup>. It stops when both residuals are below 10<sup>−10</sup>.
+
+```{r convergence}
+ggplot(paths, aes(iter, pmax(max.abs.r, 1e-16), colour = start)) +
+    geom_line() + geom_point() +
+    geom_hline(yintercept = 1e-10, linetype = 2) +
+    annotate("text", x = 0, y = 1e-10, label = "tolerance", vjust = -0.5, hjust = 0) +
+    scale_y_log10() +
+    labs(x = "Iteration", y = "Largest |residual| (log ratio)", colour = "Start",
+         title = "Convergence")
+```
+
+The traced copy agrees with the real function:
+
+```{r same-as-real}
+real <- prop.msm.rr.invert(d, target)
+cbind(traced = run.default$u, real = real, difference = run.default$u - real)
+```
+
+# 5. Checks
+
+**Round trip.** For many (θ, φ) pairs, compute the regional ratios forwards, invert them, and compare with the pair that went in.
+
+```{r round-trip}
+set.seed(1)
+true <- data.frame(theta = exp(runif(200, log(0.2), log(5))), phi = exp(runif(200, log(0.2), log(5))))
+recovered <- t(apply(true, 1, function(x) exp(prop.msm.rr.invert(d, prop.msm.rr.regional(d, x[1], x[2])))))
+true$theta.hat <- recovered[, 1]; true$phi.hat <- recovered[, 2]
+cat("Largest relative error over 200 pairs: theta", signif(max(abs(true$theta.hat / true$theta - 1)), 3),
+    ", phi", signif(max(abs(true$phi.hat / true$phi - 1)), 3), "\n")
+
+ggplot(rbind(data.frame(parameter = "θ", true = true$theta, recovered = true$theta.hat),
+             data.frame(parameter = "φ", true = true$phi, recovered = true$phi.hat)),
+       aes(true, recovered)) +
+    geom_abline(colour = "grey60") + geom_point(alpha = 0.6) +
+    facet_wrap(~parameter) + scale_x_log10() + scale_y_log10() +
+    labs(title = "Round trip: (θ, φ) → regional ratios → invert → (θ̂, φ̂)")
+```
+
+**One answer, whatever the start.** Solve the same target from a 7 × 7 grid of starting points between θ, φ = 0.1 and 10:
+
+```{r uniqueness}
+starts <- expand.grid(s1 = log(c(0.1, 0.2, 0.5, 1, 2, 5, 10)), s2 = log(c(0.1, 0.2, 0.5, 1, 2, 5, 10)))
+ends <- t(apply(starts, 1, function(s) {
+    out <- invert.traced(d, target, start = s)
+    c(exp(out$u), iterations = nrow(out$trace) - 1)
+}))
+knitr::kable(data.frame(quantity = c("θ", "φ", "iterations"),
+                        min = signif(apply(ends, 2, min), 8), max = signif(apply(ends, 2, max), 8)),
+             row.names = FALSE, caption = "Results across all 49 starts")
+```
+
+**Why start at u = target.** The regional ratio is θ times the composition factor C, so u = target would be the answer if C were 1. For the MSA, the Black C is not 1: the target above has a Black ratio of `r round(exp(target[["black"]]), 2)` from θ = 1.5, so C ≈ `r round(exp(target[["black"]]) / 1.5, 2)`. The plot shows how C changes with θ. The default start is therefore off by a factor of C, but Newton's method closes that gap in two iterations.
+
+```{r composition-gap}
+grid.theta <- exp(seq(log(0.3), log(3), length.out = 50))
+gap <- data.frame(theta = grid.theta,
+                  C.black = sapply(grid.theta, function(t) exp(prop.msm.rr.regional(d, t, 1)["black"]) / t))
+ggplot(gap, aes(theta, C.black)) +
+    geom_line(linewidth = 1) + geom_hline(yintercept = 1, linetype = 2) +
+    scale_x_log10() +
+    labs(x = "θ (φ = 1)", y = "Composition factor C (Black)",
+         title = "Regional ratio / θ for the Baltimore MSA: the distance from the default start")
+```
+
+**Step size for the derivatives.** The Jacobian uses h = 10<sup>−6</sup>. Any h across several orders of magnitude gives the same Jacobian, so the choice doesn't matter:
+
+```{r h-check}
+u0 <- c(0, 0)
+jac <- function(h) cbind((f(u0 + c(h, 0)) - f(u0 - c(h, 0))) / (2 * h), (f(u0 + c(0, h)) - f(u0 - c(0, h))) / (2 * h))
+knitr::kable(data.frame(h = format(10^-(3:8)),
+                        t(sapply(10^-(3:8), function(h) setNames(round(as.vector(jac(h)), 7), c("J11", "J21", "J12", "J22"))))),
+             row.names = FALSE, caption = "Jacobian at θ = φ = 1 for different step sizes h")
+```
+
+# Summary
+
+- `prop.msm.rr.invert()` finds the within-county θ and φ that reproduce a region's Black and Hispanic ratios.
+- It works on the log scale and uses Newton's method: compute the residual, estimate the 2 × 2 Jacobian numerically, solve for the step, shorten the step if any part exceeds 1, and repeat.
+- Each regional ratio depends mostly on its own parameter, so the Jacobian is nearly diagonal. The method converges in 2–5 iterations, to the same answer from every start tried.
+- It stops when both residuals are below 10<sup>−10</sup>, and warns if that takes more than 100 iterations.

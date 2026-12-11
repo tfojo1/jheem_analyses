@@ -1,0 +1,308 @@
+---
+title: "MSM race risk-ratio likelihood: step by step for the Baltimore MSA"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
+---
+
+```{r setup, include = FALSE}
+# Knit from anywhere: everything runs from the jheem_analyses folder (three levels up from this file)
+knitr::opts_knit$set(root.dir = normalizePath(file.path(dirname(knitr::current_input(dir = TRUE)), "../../..")))
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5)
+```
+
+This walks through `R/shield_prop_msm_rr_likelihood_helpers.R` for the Baltimore MSA (C.12580) and Maryland.
+
+The likelihood compares the model's MSM race risk ratios (Black / other, Hispanic / other) with BRFSS at the **state** level. The model's MSA ratios are converted into the state ratios they imply, using only Emory county proportions MSM and census men by county and race. To test the method, the BRFSS-consistent MSA proportions from `get.best.guess.msm.proportions()` play the part of a simulation.
+
+Requires a syphilis surveillance manager with the `proportion.msm.n.eff` outcome (v2026.12.10 or later).
+
+# 0. Load data and code
+
+```{r load}
+suppressMessages({library(jheem2); library(locations); library(ggplot2)})
+
+MSA <- "C.12580"
+DEFAULT.POPULATION.YEARS <- 2010
+
+load("../../cached/data-managers/syphilis.manager.rdata/syphilis-manager-v2026.12.10/syphilis.manager.rdata")
+SURVEILLANCE.MANAGER <- syphilis.manager
+load("../../cached/data-managers/census.manager.rdata/census-manager-v2026.11.05/census.manager.rdata")
+CENSUS.MANAGER <- census.manager
+CENSUS.AGES <- as.character(sort(parse.age.strata.names(CENSUS.MANAGER$ontologies$single.year.age.census$age)$lower))
+
+source("commoncode/cache_object_for_version_functions.R")
+source("applications/SHIELD/R/shield_msm_proportions.R")
+source("applications/SHIELD/R/shield_prop_msm_rr_likelihood_helpers.R")
+
+RACES <- c("black", "hispanic", "other")
+theme_set(theme_minimal(base_size = 12))
+```
+
+# 1. County data
+
+The only county inputs are Emory's overall proportion MSM, p<sub>i</sub>, and adult men by race: b<sub>i</sub> (Black), h<sub>i</sub> (Hispanic), o<sub>i</sub> (other).
+
+```{r county-data}
+msa.counties <- get.contained.locations(MSA, "county")
+md <- prop.msm.rr.county.data(get.contained.locations("MD", "county"))
+md$n <- md$b + md$h + md$o
+md$in.msa <- rownames(md) %in% msa.counties
+md$name <- unname(get.location.name(rownames(md)))
+
+knitr::kable(transform(md[order(-md$n), c("name", "p", "b", "h", "o", "in.msa")],
+                       p = round(p, 4), b = round(b), h = round(h), o = round(o)),
+             row.names = FALSE, caption = "Maryland jurisdictions: Emory proportion MSM (2011) and adult men (2010)")
+```
+
+The composition effect comes from how these line up. Where Black men live in counties with a high p<sub>i</sub>, the regional Black ratio exceeds the within-county ratio.
+
+```{r county-plot}
+long <- rbind(data.frame(name = md$name, p = md$p, n = md$n, in.msa = md$in.msa, race = "Black", share = md$b / md$n),
+              data.frame(name = md$name, p = md$p, n = md$n, in.msa = md$in.msa, race = "Hispanic", share = md$h / md$n))
+ggplot(long, aes(share, p, size = n, colour = in.msa)) +
+    geom_point(alpha = 0.7) +
+    facet_wrap(~race, scales = "free_x") +
+    scale_x_continuous(labels = scales::percent) +
+    scale_y_continuous(labels = scales::percent) +
+    scale_colour_manual(values = c(`TRUE` = "#c0392b", `FALSE` = "grey55"), labels = c("Rest of MD", "Baltimore MSA")) +
+    scale_size_area(max_size = 10, guide = "none") +
+    labs(x = "Share of the county's adult men", y = "Emory proportion MSM (p_i)", colour = NULL,
+         title = "Counties: proportion MSM vs racial composition")
+```
+
+# 2. From within-county ratios to regional ratios
+
+Assume the within-county ratios θ (Black/other) and φ (Hispanic/other) are the same in every county. Then the other-race proportion in county i is
+
+w<sub>i</sub> = p<sub>i</sub> n<sub>i</sub> / (θ b<sub>i</sub> + φ h<sub>i</sub> + o<sub>i</sub>),
+
+and a region's ratio is θ × (Black-weighted mean of w<sub>i</sub>) / (other-weighted mean of w<sub>i</sub>). The second factor is the **composition factor** C. Below, φ is held at 1.
+
+```{r composition}
+setup <- prop.msm.rr.setup(MSA)
+msa.d <- setup$msa.d; md.d <- setup$state.ds$MD
+
+thetas <- exp(seq(log(0.25), log(4), length.out = 80))
+comp <- do.call(rbind, lapply(thetas, function(th) data.frame(
+    theta = th,
+    region = c("Baltimore MSA", "Maryland"),
+    ratio = exp(c(prop.msm.rr.regional(msa.d, th, 1)["black"], prop.msm.rr.regional(md.d, th, 1)["black"])))))
+comp$C <- comp$ratio / comp$theta
+
+ggplot(comp, aes(theta, C, colour = region)) +
+    geom_line(linewidth = 1) +
+    geom_hline(yintercept = 1, linetype = 2) +
+    scale_x_log10() +
+    scale_colour_manual(values = c("Baltimore MSA" = "#c0392b", "Maryland" = "#2c7fb8")) +
+    labs(x = "Within-county Black/other ratio θ (log scale)", y = "Composition factor C_b",
+         colour = NULL, title = "Regional ratio = θ × C: the composition factor (φ = 1)")
+```
+
+The two curves differ because the MSA and the state contain different counties. So the state-to-MSA ratio depends on θ:
+
+```{r ratio-of-ratios}
+rr <- reshape(comp[, c("theta", "region", "ratio")], idvar = "theta", timevar = "region", direction = "wide")
+rr$rr <- rr$`ratio.Maryland` / rr$`ratio.Baltimore MSA`
+ggplot(rr, aes(theta, rr)) + geom_line(linewidth = 1) + scale_x_log10() +
+    labs(x = "Within-county Black/other ratio θ (log scale)", y = "Maryland ratio / MSA ratio",
+         title = "The ratio of regional ratios depends on θ, but only a little")
+```
+
+# 3. The map: MSA ratios → state ratios
+
+F(θ, φ) gives the MSA's ratios, and G(θ, φ) gives the state's. A simulation supplies the MSA ratios. The likelihood solves F(θ, φ) = (simulated ratios) for θ and φ, then evaluates G. The contours show F over (θ, φ). The pseudo-simulation's ratios (section 4) pick out one point, where the two highlighted contours cross.
+
+```{r inversion}
+# pseudo-simulation (explained in section 4)
+n.msm <- get.best.guess.msm.proportions(MSA, list(dim.names = list(race = RACES)),
+                                        keep.age = TRUE, keep.race = TRUE, return.proportions = FALSE)
+males <- apply(get.msm.males.by.county.age.race(msa.counties, DEFAULT.POPULATION.YEARS, RACES), c("age", "race"), sum)
+adult <- parse.age.strata.names(dimnames(n.msm)$age)$lower >= PROP.MSM.RR.MIN.AGE
+msa.p <- colSums(n.msm[adult, RACES]) / colSums(males[dimnames(n.msm)$age[adult], RACES])
+msa.log <- log(msa.p[PROP.MSM.RR.RACES] / msa.p[PROP.MSM.RR.REFERENCE])
+u.hat <- prop.msm.rr.invert(msa.d, msa.log)
+
+g <- seq(log(0.3), log(3), length.out = 60)
+Fgrid <- expand.grid(lt = g, lp = g)
+Fv <- t(apply(Fgrid, 1, function(u) prop.msm.rr.regional(msa.d, exp(u[1]), exp(u[2]))))
+Fgrid$black <- exp(Fv[, 1]); Fgrid$hispanic <- exp(Fv[, 2])
+
+ggplot(Fgrid, aes(exp(lt), exp(lp))) +
+    geom_contour(aes(z = black, colour = "MSA Black/other"), bins = 12, alpha = 0.4) +
+    geom_contour(aes(z = hispanic, colour = "MSA Hispanic/other"), bins = 12, alpha = 0.4) +
+    geom_contour(aes(z = black, colour = "MSA Black/other"), breaks = exp(msa.log[1]), linewidth = 1.3) +
+    geom_contour(aes(z = hispanic, colour = "MSA Hispanic/other"), breaks = exp(msa.log[2]), linewidth = 1.3) +
+    annotate("point", x = exp(u.hat[1]), y = exp(u.hat[2]), size = 4) +
+    annotate("label", x = exp(u.hat[1]), y = exp(u.hat[2]), hjust = -0.1, vjust = -0.4,
+             label = sprintf("θ̂ = %.2f, φ̂ = %.2f", exp(u.hat[1]), exp(u.hat[2]))) +
+    scale_x_log10() + scale_y_log10() +
+    scale_colour_manual(values = c("MSA Black/other" = "#c0392b", "MSA Hispanic/other" = "#2c7fb8")) +
+    labs(x = "θ (within-county Black/other)", y = "φ (within-county Hispanic/other)", colour = "Contours of F",
+         title = "Step 1, backwards: which (θ, φ) give the simulated MSA ratios?")
+```
+
+Then forwards: G(θ̂, φ̂) gives the state ratios. Before any simulation runs, the whole map from MSA ratios to state ratios is tabulated on a grid. Each panel is a slice with the other MSA ratio held at the pseudo-simulation's value. The diagonal is "state = MSA".
+
+```{r map}
+xs <- seq(log(0.3), log(3), length.out = 100)
+slice <- rbind(
+    do.call(rbind, lapply(xs, function(x) data.frame(race = "Black / other", msa = exp(x),
+        state = exp(prop.msm.rr.lookup(setup$map, c(x, msa.log[2]))["MD.black"])))),
+    do.call(rbind, lapply(xs, function(x) data.frame(race = "Hispanic / other", msa = exp(x),
+        state = exp(prop.msm.rr.lookup(setup$map, c(msa.log[1], x))["MD.hispanic"])))))
+mu.pt <- exp(prop.msm.rr.lookup(setup$map, msa.log))
+pts <- data.frame(race = c("Black / other", "Hispanic / other"), msa = exp(msa.log), state = mu.pt[c("MD.black", "MD.hispanic")])
+ggplot(slice, aes(msa, state)) +
+    geom_abline(linetype = 2, colour = "grey50") +
+    geom_line(linewidth = 1) +
+    geom_point(data = pts, size = 3, colour = "#c0392b") +
+    facet_wrap(~race) + scale_x_log10() + scale_y_log10() +
+    labs(x = "Simulated MSA ratio", y = "Implied Maryland ratio (mean in the likelihood)",
+         title = "Step 2, forwards: the tabulated map (red = pseudo-simulation)")
+```
+
+Interpolation error in the table, checked against exact inversion at random points:
+
+```{r interp-check}
+set.seed(1)
+P <- matrix(runif(400, -1.5, 1.5), ncol = 2)
+err <- apply(P, 1, function(x) max(abs(prop.msm.rr.lookup(setup$map, x) -
+                                        prop.msm.rr.exact.mean(setup$msa.d, setup$state.ds, x))))
+cat(sprintf("Max |log error| over 200 points with MSA ratios 0.22–4.5: %.1e\n", max(err)))
+```
+
+# 4. The pseudo-simulation
+
+`get.best.guess.msm.proportions()` solves for within-county race shares so that the whole state reproduces BRFSS's state ratios, then applies them to the MSA's counties. Its MSA proportions (men `r PROP.MSM.RR.MIN.AGE`+) are used as the simulation's output in every year.
+
+```{r pseudo}
+knitr::kable(data.frame(race = RACES, proportion.msm = round(msa.p, 4),
+                        ratio.to.other = round(msa.p / msa.p["other"], 3)),
+             row.names = FALSE, caption = "Pseudo-simulation: Baltimore MSA proportions MSM")
+```
+
+If the map is right, it should turn these back into the BRFSS state targets that `get.best.guess.msm.proportions()` started from:
+
+```{r check1}
+brfss <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
+                                   keep.dimensions = c("year", "location", "race"))
+brfss <- apply(brfss, c("year", "location", "race"), mean, na.rm = TRUE)
+targets <- get.brfss.msm.race.ratio.targets(brfss, "MD")$ratios[PROP.MSM.RR.RACES]
+knitr::kable(data.frame(race = PROP.MSM.RR.RACES, brfss.target = round(targets, 4),
+                        likelihood.mean = round(mu.pt[c("MD.black", "MD.hispanic")], 4),
+                        pct.diff = round(100 * (mu.pt[c("MD.black", "MD.hispanic")] / targets - 1), 3)),
+             row.names = FALSE, caption = "Likelihood mean vs the BRFSS targets behind the best guess")
+```
+
+# 5. The data: BRFSS by year
+
+Each state-year gives log(P̂<sub>race</sub> / P̂<sub>other</sub>). Its sampling variance comes from the delta method with Kish's effective sample size: Var(log P̂<sub>x</sub>) ≈ (1 − P<sub>x</sub>) / (n<sub>eff,x</sub> P<sub>x</sub>). Both P̂ (`proportion.msm`) and n<sub>eff</sub> (`proportion.msm.n.eff`) come from the surveillance manager. A state-year-race is dropped if n<sub>eff</sub> × P̂, the effective number of MSM respondents, is below `r PROP.MSM.RR.MIN.EFF.MSM`.
+
+```{r brfss-table}
+b.p <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm", sources = "brfss",
+                                 keep.dimensions = c("year", "location", "race"),
+                                 dimension.values = list(location = "MD", race = RACES))[, "MD", , 1]
+b.n <- SURVEILLANCE.MANAGER$pull(outcome = "proportion.msm.n.eff", sources = "brfss",
+                                 keep.dimensions = c("year", "location", "race"),
+                                 dimension.values = list(location = "MD", race = RACES))[, "MD", , 1]
+b <- data.frame(year = rep(rownames(b.p), ncol(b.p)), race = rep(colnames(b.p), each = nrow(b.p)),
+                p = round(as.vector(b.p), 4), n.eff = round(as.vector(b.n)),
+                eff.msm = round(as.vector(b.p * b.n), 1))
+b <- b[!is.na(b$p), ]
+knitr::kable(b[order(b$year, b$race), ], row.names = FALSE,
+             caption = "Maryland BRFSS, men: weighted proportion MSM, Kish effective sample size, and effective MSM count")
+```
+
+# 6. The variance
+
+The likelihood's covariance Σ is BRFSS sampling error only. For one state-year, the observed log ratio for race x is log P̂<sub>x</sub> − log P̂<sub>other</sub>, so:
+
+- **Variance (diagonal):** Var(log P̂<sub>x</sub>) + Var(log P̂<sub>other</sub>). It changes from year to year with the effective number of MSM respondents.
+- **Covariance within a year:** the Black and Hispanic ratios share the same 'other' denominator, so they covary by Var(log P̂<sub>other</sub>).
+- **Covariance between years:** none. Each year is a separate sample.
+
+Error in the map itself, such as within-county ratios that differ between counties, is not included.
+
+The standard deviation of each observation, on the log scale:
+
+```{r variance-parts}
+obs <- setup$obs
+sdf <- data.frame(obs[, c("year", "race")], sd = sqrt(diag(setup$sigma)))
+ggplot(sdf, aes(factor(year), sd)) +
+    geom_col(fill = "#2c7fb8") + facet_wrap(~race) +
+    labs(x = NULL, y = "SD on the log scale", title = "BRFSS sampling error by year")
+```
+
+The full correlation matrix. Only the two ratios from the same year are correlated:
+
+```{r corr}
+R <- cov2cor(setup$sigma)
+lab <- paste(obs$year, substr(obs$race, 1, 4))
+cd <- expand.grid(i = seq_along(lab), j = seq_along(lab)); cd$r <- c(R)
+ggplot(cd, aes(i, j, fill = r)) + geom_tile() +
+    scale_x_continuous(breaks = seq_along(lab), labels = lab, expand = c(0, 0)) +
+    scale_y_continuous(breaks = seq_along(lab), labels = lab, expand = c(0, 0)) +
+    scale_fill_gradient2(limits = c(-1, 1), low = "#2c7fb8", high = "#c0392b") +
+    coord_fixed() + labs(x = NULL, y = NULL, fill = "Correlation") +
+    theme(axis.text.x = element_text(angle = 90, vjust = 0.5))
+```
+
+# 7. Data vs the likelihood's mean
+
+Each BRFSS observation with a ±2 SD bar (sampling error), against the mean implied by the pseudo-simulation:
+
+```{r obs-vs-mean}
+years <- sort(unique(obs$year))
+sim.p <- matrix(msa.p, nrow = length(years), ncol = 3, byrow = TRUE, dimnames = list(as.character(years), RACES))
+mu <- prop.msm.rr.mean(setup, sim.p)
+sd.tot <- sqrt(diag(setup$sigma))
+pd <- data.frame(obs[, c("year", "race")], y = exp(obs$y), lo = exp(obs$y - 2 * sd.tot), hi = exp(obs$y + 2 * sd.tot),
+                 mu = exp(mu))
+ggplot(pd, aes(year, y)) +
+    geom_hline(aes(yintercept = mu), colour = "#c0392b", linewidth = 1) +
+    geom_hline(yintercept = 1, linetype = 2, colour = "grey50") +
+    geom_pointrange(aes(ymin = lo, ymax = hi)) +
+    facet_wrap(~race) + scale_y_log10() +
+    labs(x = NULL, y = "Maryland ratio to other (log scale)",
+         title = "BRFSS by year (±2 SD) vs the likelihood's mean (red)")
+knitr::kable(data.frame(obs[, c("year", "race")], z = round((obs$y - mu) / sd.tot, 2)), row.names = FALSE,
+             caption = "Standardized residuals")
+```
+
+# 8. The likelihood
+
+log L = log MVN(y; log μ(sim), Σ), with Σ the sampling covariance from section 6). The profile below scales the pseudo-simulation's MSA Black (or Hispanic) proportion, with everything else fixed:
+
+```{r profile}
+loglik <- function(sb, sh) {
+    p <- sim.p; p[, "black"] <- p[, "black"] * sb; p[, "hispanic"] <- p[, "hispanic"] * sh
+    mvtnorm::dmvnorm(obs$y - prop.msm.rr.mean(setup, p), sigma = setup$sigma, log = TRUE)
+}
+sc <- exp(seq(log(0.5), log(2), length.out = 81))
+prof <- rbind(data.frame(race = "Black", scale = sc, ll = sapply(sc, function(s) loglik(s, 1))),
+              data.frame(race = "Hispanic", scale = sc, ll = sapply(sc, function(s) loglik(1, s))))
+prof$ll <- prof$ll - ave(prof$ll, prof$race, FUN = max)
+best <- do.call(rbind, lapply(split(prof, prof$race), function(d) d[which.max(d$ll), ]))
+ggplot(prof, aes(scale, ll)) +
+    geom_line(linewidth = 1) + geom_vline(xintercept = 1, linetype = 2) +
+    geom_point(data = best, colour = "#c0392b", size = 3) +
+    geom_text(data = best, aes(label = sprintf("max at ×%.2f", scale)), vjust = -1, colour = "#c0392b") +
+    facet_wrap(~race) + scale_x_log10() + coord_cartesian(ylim = c(-6, 0.5)) +
+    labs(x = "Scale on the simulated MSA proportion (1 = best guess)", y = "log-likelihood − max",
+         title = "Profile log-likelihood")
+```
+
+The best guess matches its targets almost exactly (section 4), but the profile doesn't peak at exactly 1. The best guess's targets are an unweighted geometric mean of the yearly ratios, using every year with a nonzero value for the race and the reference. The likelihood weights each year by its precision and drops years with too few effective MSM respondents, so it lands on somewhat higher ratios.
+
+# 9. Run time
+
+```{r timing}
+t0 <- Sys.time(); for (k in 1:1000) prop.msm.rr.mean(setup, sim.p)
+t1 <- Sys.time(); for (k in 1:1000) mvtnorm::dmvnorm(obs$y - mu, sigma = setup$sigma, log = TRUE)
+t2 <- Sys.time()
+cat(sprintf("Per simulation: mean %.3f ms, density %.3f ms\n",
+            as.numeric(difftime(t1, t0, units = "secs")), as.numeric(difftime(t2, t1, units = "secs"))))
+```

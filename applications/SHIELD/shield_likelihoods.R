@@ -15,6 +15,7 @@
 
 #estiamting cv for ps diagnosis from 2 available sources:
 source("applications/SHIELD/R/shield_calculating_error_terms_for_likelihoods.R") #calculates PS_CV
+source("applications/SHIELD/R/shield_prop_msm_rr_likelihood_helpers.R") # helpers for prop.msm.rr.likelihood.instructions
 
 diagnosis_cv=PS_CV #we will use this error variance for all diagnosis categories
 
@@ -293,83 +294,39 @@ proportion.msm.unstratified.likelihood.instructions =
     create.basic.likelihood.instructions(outcome.for.sim  = "proportion.msm",
                                          outcome.for.data = "proportion.msm",
                                          from.year = 2010,
-                                         error.variance.type = 'sd',
-                                         error.variance.term = 0.02,
+                                         error.variance.type = 'cv',
+                                         error.variance.term = 0.2,
                                          observation.correlation.form = 'compound.symmetry',
                                          equalize.weight.by.year = T,
                                          na.rm = T
     )
-## Custom likelihood (TEMPLATE - fill in) ----
-prop.msm.likelihood.instructions <-
+#** PROPORTION MSM RACE RISK RATIOS (BRFSS, state level) ** ----
+# Compares the model's MSA ratios of proportion MSM (Black / other, Hispanic / other) with BRFSS state ratios,
+# mapped from MSA to state with Emory county proportions and census men by county and race.
+# Helpers and method: R/shield_prop_msm_rr_likelihood_helpers.R
+prop.msm.rr.likelihood.instructions <-
     create.custom.likelihood.instructions(
-        name = "prop.msm.likelihood",
+        name = "prop.msm.rr.likelihood",
         compute.function = function(sim, data, weights, log = T) {
-            vals <- sim$optimized.get(data$get.instr) # simulated values
-            # browser()
-            # vals: year x race (proportion MSM)
-            # Build residual matrix: year x race, on the log-ratio scale
-            resid <- t(sapply(data$years, function(y) {
-                sim.p      <- vals[y, ]
-                sim.ratios <- sim.p[names(sim.p) != data$reference.race] / sim.p[data$reference.race]
-                obs.ratios <- data$data.ratios[[y]]
-                log(sim.ratios[names(obs.ratios)]) - log(obs.ratios)
-            }))
-            if (length(data$years) == 1) resid <- matrix(resid, nrow = 1)
-
-            # Multivariate normal across years, independently per race, with
-            # compound-symmetry covariance: Sigma = s2 * ((1 - rho) * I + rho * J)
-            n     <- nrow(resid)
-            rho   <- data$rho
-            s2    <- data$sdlog^2 / weights
-            sigma <- s2 * ((1 - rho) * diag(n) + rho * matrix(1, n, n))
-
-            # Assumes black vs. other ratio is independent of hispanic vs. other ratio?
-            total.logp <- sum(apply(resid, 2, function(e) {
-                mvtnorm::dmvnorm(x = e, mean = rep(0, n), sigma = sigma, log = TRUE)
-            }))
-
+            vals <- sim$optimized.get(data$get.instr) # year x race: proportion MSM among men
+            if (any(!is.finite(vals)) || any(vals <= 0))
+                return(if (log) -Inf else 0)
+            resid <- data$setup$obs$y - prop.msm.rr.mean(data$setup, vals)
+            sigma <- data$setup$sigma / weights
+            total.logp <- mvtnorm::dmvnorm(x = resid, mean = rep(0, length(resid)), sigma = sigma, log = TRUE)
             if (log) total.logp else exp(total.logp)
         },
-        # Runs ONCE when the likelihood is instantiated (version x location);
-        # the returned list is handed to compute.function as `data` on every call.
+        # Runs ONCE per version x location; the result is handed to compute.function as `data`.
         get.data.function = function(version, location) {
-            sim.meta  <- get.simulation.metadata(version = version, location = location)
-            spec.meta <- get.specification.metadata(version = version, location = location)
-
-            years          <- 2014:2024 # TODO
-            reference.race <- 'other'
-
-            # browser()
-            # Data-side race risk ratios, one entry per year; years that fail / are NA are skipped
-            data.ratios <- lapply(years, function(y) {
-                tryCatch(
-                    get.msm.race.risk.ratios(location = location,
-                                             specification.metadata = spec.meta,
-                                             census.years = y,
-                                             brfss.years = y,
-                                             keep.age = F,
-                                             na.if.no.brfss = T,
-                                             reference.race = reference.race), # TODO: check args
-                    error = function(e) NULL)
-            })
-            names(data.ratios) <- as.character(years)
-            data.ratios <- Filter(function(r) !is.null(r) && !any(is.na(r)), data.ratios)
-
+            sim.meta <- get.simulation.metadata(version = version, location = location)
+            setup <- prop.msm.rr.setup(location)
             get.instr <- sim.meta$prepare.optimized.get.instructions(
-                outcome                   = "proportion.msm", # TODO
-                dimension.values          = list(year = as.numeric(names(data.ratios))),
+                outcome                   = "proportion.msm",
+                dimension.values          = list(year = sort(unique(setup$obs$year))),
                 keep.dimensions           = c("year", "race"),
                 drop.single.sim.dimension = TRUE
             )
-
-            list(
-                get.instr      = get.instr,
-                years          = names(data.ratios),
-                data.ratios    = data.ratios, # named list: year -> ratio vector (non-reference races)
-                reference.race = reference.race,
-                sdlog          = log(1.5), # TODO: 1 SD = off by a factor of 1.5
-                rho            = 0.8       # TODO: correlation of log-ratio errors across years (must be < 1)
-            )
+            list(get.instr = get.instr, setup = setup)
         },
         weights = 1
     )
