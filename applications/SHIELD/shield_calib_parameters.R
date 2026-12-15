@@ -480,7 +480,17 @@ PRENATAL.PARAMETERS.PRIOR=join.distributions(
     # age50.54.third.trimester.odds.mult   = Lognormal.Distribution(meanlog = 0, sdlog = 0.5*log(2)),
     # age55.64.third.trimester.odds.mult   = Lognormal.Distribution(meanlog = 0, sdlog = 0.5*log(2)),
     # age65.plus.third.trimester.odds.mult = Lognormal.Distribution(meanlog = 0, sdlog = 0.5*log(2))
-    
+
+)
+
+## DOXYPEP.PARAMETERS.PRIOR ----
+# Uptake knots are fractions of doxypep.max.uptake (base parameter); see SHIELD.APPLY.PARAMETERS.FN
+# PLACEHOLDER distribution values
+DOXYPEP.PARAMETERS.PRIOR = join.distributions(
+    doxypep.fraction.max.uptake.2024 = Logitnormal.Distribution(meanlogit = 0, sdlogit = 1),
+    doxypep.fraction.2023.of.2024    = Logitnormal.Distribution(meanlogit = 0, sdlogit = 1),
+    doxypep.fraction.2022.of.2023    = Logitnormal.Distribution(meanlogit = 0, sdlogit = 1),
+    or.doxypep.uptake.2025.to.2024   = Lognormal.Distribution(meanlog = 0, sdlog = log(2), lower = 1)
 )
 
 # *********************************************************************************************************************************************************************
@@ -810,7 +820,25 @@ SHIELD.APPLY.PARAMETERS.FN = function(model.settings, parameters ){
             dimension = "all",
             applies.to.dimension.values = "all")
     }
-    
+
+    # DOXY-PEP UPTAKE ----
+    # Fractions of max uptake, computed in dependency order:
+    f2024 <- parameters["doxypep.fraction.max.uptake.2024"]
+    f2023 <- f2024 * parameters["doxypep.fraction.2023.of.2024"]
+    f2022 <- f2023 * parameters["doxypep.fraction.2022.of.2023"]
+    f2025 <- 1 / (1 + exp(-(logit(f2024) + log(parameters["or.doxypep.uptake.2025.to.2024"]))))  # expit(logit(f2024) + log(OR))
+    # f2021 = 0: no alpha is set, so the knot keeps its default of 0
+    doxypep.knot.values <- SHIELD_BASE_PARAMETER_VALUES[['doxypep.max.uptake']] *
+        unname(c(f2022, f2023, f2024, f2025))
+    names(doxypep.knot.values) <- c("2022", "2023", "2024", "2025")
+    for (knot in names(doxypep.knot.values))
+        set.element.functional.form.main.effect.alphas(model.settings,
+                                                       element.name = "doxy.uptake",
+                                                       alpha.name = knot,
+                                                       values = doxypep.knot.values[[knot]],
+                                                       dimension = "all",
+                                                       applies.to.dimension.values = "all")
+
 }
 
 
@@ -1253,6 +1281,14 @@ PRENATAL.SAMPLING.BLOCKS=list(
     #                "age65.plus.third.trimester.odds.mult")
 )
 
+## DOXYPEP.SAMPLING.BLOCKS ----
+DOXYPEP.SAMPLING.BLOCKS = list(
+    doxypep.uptake.pre.2024 = c("doxypep.fraction.2023.of.2024",
+                                "doxypep.fraction.2022.of.2023"),
+    doxypep.uptake.2024.2025 = c("doxypep.fraction.max.uptake.2024",
+                                 "or.doxypep.uptake.2025.to.2024")
+)
+
 
 # ****************************************************************************************************************************************************************
 # SUMMARIZE ---- 
@@ -1263,8 +1299,9 @@ SHIELD.FULL.PARAMETERS.PRIOR = distributions::join.distributions(
     AGING.PARAMETERS.PRIOR,
     TRANSMISSION.PARAMETERS.PRIOR,
     STI.TESTING.PARAMETERS.PRIOR,
-    TRANS.BY.AGE.SAMPLING.PRIOR, 
-    PRENATAL.PARAMETERS.PRIOR
+    TRANS.BY.AGE.SAMPLING.PRIOR,
+    PRENATAL.PARAMETERS.PRIOR,
+    DOXYPEP.PARAMETERS.PRIOR
 )
 
 SHIELD.FULL.PARAMETERS.SAMPLING.BLOCKS=c(
@@ -1273,7 +1310,8 @@ SHIELD.FULL.PARAMETERS.SAMPLING.BLOCKS=c(
     TRANSMISSION.SAMPLING.BLOCKS,
     STI.TESTING.SAMPLING.BLOCKS,
     TRANS.BY.AGE.SAMPLING.BLOCKS,
-    PRENATAL.SAMPLING.BLOCKS
+    PRENATAL.SAMPLING.BLOCKS,
+    DOXYPEP.SAMPLING.BLOCKS
 )
 
 

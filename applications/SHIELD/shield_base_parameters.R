@@ -181,6 +181,14 @@ SHIELD_BASE_PARAMETER = add.parameter(SHIELD_BASE_PARAMETER, 'rr.congenital.syph
 SHIELD_BASE_PARAMETER = add.parameter(SHIELD_BASE_PARAMETER, 'rr.congenital.syphilis.prenatal.care.third.trimester',
                                       0.8182090, 0,0)
 
+# *** DOXY-PEP *** ##----
+# Maximum Doxy-PEP uptake; the sampled uptake knots are fractions of this value
+SHIELD_BASE_PARAMETER = add.parameter(SHIELD_BASE_PARAMETER, 'doxypep.max.uptake',
+                                      0.7, 0,0)
+# Probability a Doxy-PEP user is still using it after one year; discontinuation rate = -log(persistence)
+SHIELD_BASE_PARAMETER = add.parameter(SHIELD_BASE_PARAMETER, 'doxypep.persistence',
+                                      0.8, 0,0) # PLACEHOLDER: needs a sourced value
+
 ## ********** -----
 SHIELD_BASE_PARAMETER_VALUES = SHIELD_BASE_PARAMETER$values
 

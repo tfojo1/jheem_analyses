@@ -810,29 +810,30 @@ register.model.element(SHIELD.SPECIFICATION,
 #                                value = expression(global.transmission.rate.het * transmission.rate.heterosexual))
 
 ##---- DOXY PEP ----
-#option1: 
-# intervention control uptake directly
-# C = U/(1+r): C is coverage; r is discontinuation rate, U is uptake
-register.model.quantity(SHIELD.SPECIFICATION,
-                        name = 'doxy.uptake',
-                        scale = 'proportion',
-                        value = 0)
+# Coverage is the steady state of dC/dt = u(1-C) - rC:  C = u / (u + r)
+#   u = uptake rate among non-users = -log(1 - doxy.uptake)   (doxy.uptake is an annual proportion)
+#   r = discontinuation rate        = -log(persistence)       (persistence = P(still using after 1 year))
+# Interventions that set doxy.coverage directly still override this.
+register.model.element(SHIELD.SPECIFICATION,
+                       name = 'doxy.uptake',
+                       scale = 'proportion',
+                       functional.form = get_doxypep_uptake_functional_form(),
+                       functional.form.from.time = 2021)  # fixed at the 2021 value (0) before 2021
+
 register.model.element(SHIELD.SPECIFICATION,
                        name = "doxy.discontinuationRate",
-                       scale="rate",
-                       value = 0
-)
-# register.model.quantity(SHIELD.SPECIFICATION,
-#                         name = "doxy.coverage",
-#                         scale="proportion",
-#                         value = expression(doxy.uptake/(1+ doxy.discontinuationRate))
-# )
+                       scale = "rate",
+                       value = -log(SHIELD_BASE_PARAMETER_VALUES['doxypep.persistence']))
+
+register.model.quantity(SHIELD.SPECIFICATION,
+                        name = "doxy.uptake.rate",
+                        scale = "rate",
+                        value = expression(-log(1 - doxy.uptake)))
 
 register.model.quantity(SHIELD.SPECIFICATION,
                         name = "doxy.coverage",
-                        scale="proportion",
-                        value = 0
-)
+                        scale = "proportion",
+                        value = expression(doxy.uptake.rate / (doxy.uptake.rate + doxy.discontinuationRate)))
 
 # we are sampling effectiveness & discontinuation in the intervention code from appropriate distributions
 register.model.element(SHIELD.SPECIFICATION,
@@ -2527,7 +2528,47 @@ track.integrated.outcome(SHIELD.SPECIFICATION,
                          multiply.by = "doxy.coverage.times.eligibility",
                          keep.dimensions = c("location", "age", "race", "sex"),
                          subset.dimension.values = list(sex = "msm", age= SEXUAL.ACTIVITY.AGES)
-                         ) 
+                         )
+
+track.integrated.outcome(SHIELD.SPECIFICATION,
+                         name = "population.doxy.eligible",
+                         outcome.metadata = create.outcome.metadata(display.name = 'Doxy-PEP Eligible Population',
+                                                                    description = 'Number of MSM Eligible for Doxy-PEP',
+                                                                    scale = 'non.negative.number',
+                                                                    axis.name = 'Persons',
+                                                                    units = 'persons',
+                                                                    singular.unit = 'person'),
+                         value.to.integrate = "point.population",
+                         multiply.by = "doxy.eligibility",
+                         keep.dimensions = c("location", "age", "race"),
+                         subset.dimension.values = list(sex = "msm", age = SEXUAL.ACTIVITY.AGES)
+                         )
+
+track.cumulative.outcome(SHIELD.SPECIFICATION,
+                         name = "prop.doxy.uptake",
+                         value = expression(doxy.uptake / population.doxy.eligible),
+                         denominator.outcome = 'population.doxy.eligible',
+                         outcome.metadata = create.outcome.metadata(display.name = 'Proportion Starting Doxy-PEP',
+                                                                    description = 'Proportion of Eligible MSM Starting Doxy-PEP in a Year',
+                                                                    scale = 'proportion',
+                                                                    axis.name = 'Proportion',
+                                                                    units = '%',
+                                                                    singular.unit = '%'),
+                         keep.dimensions = c("location", "age", "race")
+                         )
+
+track.cumulative.outcome(SHIELD.SPECIFICATION,
+                         name = "prop.doxy.coverage",
+                         value = expression(doxy.coverage / population.doxy.eligible),
+                         denominator.outcome = 'population.doxy.eligible',
+                         outcome.metadata = create.outcome.metadata(display.name = 'Proportion Using Doxy-PEP',
+                                                                    description = 'Proportion of Eligible MSM Using Doxy-PEP',
+                                                                    scale = 'proportion',
+                                                                    axis.name = 'Proportion',
+                                                                    units = '%',
+                                                                    singular.unit = '%'),
+                         keep.dimensions = c("location", "age", "race")
+                         )
 
 # track.cumulative.outcome(SHIELD.SPECIFICATION,
 #                          name = 'prop.sexual.susceptibile',

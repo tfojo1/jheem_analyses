@@ -1016,6 +1016,21 @@ get_syphilis_to_hiv_testing_ratio_functional_form <- function(specification.meta
     syphilis_to_hiv_testing_ratio_functional_form
 }
 
+## get_doxypep_uptake_functional_form ----
+#-- DOXY-PEP UPTAKE --# ----
+# Linear spline for Doxy-PEP uptake (annual proportion of non-users who start). All knots default to 0
+# on the identity scale. The 2022-2025 knots are set in SHIELD.APPLY.PARAMETERS.FN as alphas
+# (fraction of max uptake x doxypep.max.uptake); the 2021 knot is never given an alpha, so it stays 0.
+get_doxypep_uptake_functional_form <- function() {
+    create.linear.spline.functional.form(
+        knot.times  = c("2021" = 2021, "2022" = 2022, "2023" = 2023, "2024" = 2024, "2025" = 2025),
+        knot.values = list("2021" = 0, "2022" = 0, "2023" = 0, "2024" = 0, "2025" = 0),
+        link = "identity",
+        knot.link = "identity",
+        knots.are.on.transformed.scale = FALSE
+    )
+}
+
 ## get.prp.prenatal.care.functional.form ----
 #-- PRENTAL CARE BY TRIMESTER FUNCTIONAL FORM --# -----
 get.prp.prenatal.care.functional.form = function(specification.metadata,trimester){
