@@ -5,6 +5,12 @@
         "latest_tag": "census-manager-latest",
         "asset": "census.manager.rdata"
     },
+    "full.census.manager.rdata": {
+        "source": "github-release",
+        "repo": "CIPHER-Epi/jheem-data",
+        "latest_tag": "full-census-manager-latest",
+        "asset": "full.census.manager.rdata"
+    },
     "syphilis.manager.rdata": {
         "source": "github-release",
         "repo": "tfojo1/jheem_analyses",

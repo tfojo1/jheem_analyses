@@ -260,6 +260,53 @@ get.github.release.source <- function(file) {
     entry
 }
 
+# A manager's releases are published on one repository, 'repo'. When that changes,
+# releases already published stay where they are: an optional 'legacy_releases'
+# entry names their repository and lists each of their tags explicitly. A listed tag
+# is resolved, downloaded, and cached (with that repository as its identity) only
+# there; every other tag, and the latest alias, only on 'repo'. Neither falls back
+# to the other, so a tag missing from its repository is an error, and a release with
+# the same tag (or the same bytes) on the other repository is never used instead.
+# If the listed releases hold the manager under another file name than 'asset', the
+# entry's own 'asset' gives it.
+# Fields are read by their exact names.
+github.release.source.for.tag <- function(gh.source, tag, error.prefix) {
+    legacy <- gh.source[["legacy_releases", exact = TRUE]]
+    if (is.null(legacy)) return(gh.source)
+    repo <- gh.source[["repo", exact = TRUE]]
+    legacy.repo <- if (is.list(legacy)) legacy[["repo", exact = TRUE]]
+    tags <- if (is.list(legacy)) unlist(legacy[["tags", exact = TRUE]])
+    asset <- if (is.list(legacy)) legacy[["asset", exact = TRUE]]
+    if (!is.list(legacy) || !is.character(legacy.repo) || length(legacy.repo) != 1 || is.na(legacy.repo) ||
+        !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$", legacy.repo) ||
+        identical(legacy.repo, repo) ||
+        !is.character(tags) || !length(tags) || anyNA(tags) || anyDuplicated(tags) ||
+        !all(grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", tags)) ||
+        any(vapply(tags, is.mutable.github.release.tag, logical(1), gh.source = gh.source))) {
+        stop(paste0(error.prefix, "Invalid 'legacy_releases' in ", basename(DATA.MANAGER.SOURCES.FILE),
+                    ": it needs a repository other than 'repo' and a list of distinct immutable tags"),
+             call. = FALSE)
+    }
+    if (tag %in% tags) {
+        gh.source[["repo"]] <- legacy.repo
+        if (!is.null(asset)) gh.source[["asset"]] <- validate.github.release.component(asset, "asset name", error.prefix)
+    }
+    gh.source[["legacy_releases"]] <- NULL
+    gh.source
+}
+
+#' @title Get the Release Source of a Data Manager Release
+#' @description
+#' The GitHub repository and asset a GitHub-backed manager's release tag resolves
+#' to under data_manager_sources.json, or NULL for other managers.
+#' @param file Name of a data manager file, as in load.data.manager.from.cache.
+#' @param release.tag An immutable release tag.
+get.github.release.source.for.tag <- function(file, release.tag) {
+    gh.source <- get.github.release.source(file)
+    if (is.null(gh.source)) return(NULL)
+    github.release.source.for.tag(gh.source, release.tag, "")
+}
+
 validate.github.release.component <- function(value, label, error.prefix) {
     if (!is.character(value) || length(value) != 1 || is.na(value) ||
         !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", value)) {
@@ -290,11 +337,13 @@ perform.github.release.request <- function(url, path = NULL) {
     authenticated <- "authorization" %in% tolower(names(request$headers))
     # These manager releases are public. Do not generalize this retry to private
     # repositories, other hosts, permission failures, or rate-limit responses.
-    public.manager.url <- grepl(
-        "^https://api\\.github\\.com/repos/tfojo1/jheem_analyses/releases(/|$)", url
-    ) || grepl(
-        "^https://github\\.com/tfojo1/jheem_analyses/releases/download/", url
-    )
+    # The public repositories that publish the managers: the original one, and
+    # CIPHER-Epi/jheem-data, where they move. Never a private repository.
+    public.manager.repos <- c("tfojo1/jheem_analyses", "CIPHER-Epi/jheem-data")
+    public.manager.url <- any(vapply(gsub(".", "\\.", public.manager.repos, fixed = TRUE), function(repo) {
+        grepl(paste0("^https://api\\.github\\.com/repos/", repo, "/releases(/|$)"), url) ||
+            grepl(paste0("^https://github\\.com/", repo, "/releases/download/"), url)
+    }, logical(1)))
     tryCatch(
         httr2::req_perform(request, path = path),
         error = function(e) {
@@ -341,17 +390,24 @@ resolve.github.release.asset <- function(file, gh.source, release.tag, error.pre
 
     requested.tag <- validate.github.release.component(release.tag, "tag", error.prefix)
     resolved.tag <- requested.tag
-    release.info <- get.github.release.by.tag(gh.source$repo, requested.tag, error.prefix)
+    is.alias <- identical(requested.tag, gh.source$latest_tag)
+    # The alias is always looked up on the configured repository; an immutable tag
+    # on the repository it was published to.
+    release.source <- if (is.alias) gh.source else
+        github.release.source.for.tag(gh.source, requested.tag, error.prefix)
+    release.info <- get.github.release.by.tag(release.source$repo, requested.tag, error.prefix)
 
-    if (identical(requested.tag, gh.source$latest_tag)) {
+    if (is.alias) {
         resolved.tag <- promoted.github.release.tag(release.info)
         if (is.null(resolved.tag)) {
             stop(paste0(error.prefix, "The mutable alias '", requested.tag,
                         "' does not identify its promoted immutable release"))
         }
         resolved.tag <- validate.github.release.component(resolved.tag, "promoted tag", error.prefix)
-        release.info <- get.github.release.by.tag(gh.source$repo, resolved.tag, error.prefix)
+        release.source <- github.release.source.for.tag(gh.source, resolved.tag, error.prefix)
+        release.info <- get.github.release.by.tag(release.source$repo, resolved.tag, error.prefix)
     }
+    gh.source <- release.source
 
     asset.name <- if (!is.null(gh.source$asset)) gh.source$asset else file
     asset.name <- validate.github.release.component(asset.name, "asset name", error.prefix)
@@ -450,6 +506,7 @@ find.cached.github.release.resolution <- function(file, gh.source, release.tag,
         return(NULL)
     }
     tag <- validate.github.release.component(release.tag, "tag", error.prefix)
+    gh.source <- github.release.source.for.tag(gh.source, tag, error.prefix)
     asset <- if (!is.null(gh.source$asset)) gh.source$asset else file
     candidate <- list(manager = file, resolved_tag = tag, asset = asset)
     paths <- data.manager.release.paths(candidate, error.prefix)
