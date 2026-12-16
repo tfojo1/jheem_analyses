@@ -140,7 +140,7 @@ shield.run.record.manager <- function(name, variable) {
     field <- function(x, key) if (is.null(x[[key]])) NA_character_ else as.character(x[[key]])
     list(record = "data manager", name = name, variable = variable,
          declared = if (is.null(declared) || !(name %in% names(declared))) NA_character_
-                    else if (is.null(declared[[name]])) "unpinned" else declared[[name]],
+                    else if (is.null(declared[[name]])) "latest" else declared[[name]],
          loaded = if (is.null(manager)) "no" else if (is.null(resolution)) "unrecorded" else "release",
          release = field(resolution, "resolved_tag"),
          repository = field(resolution, "repository"),

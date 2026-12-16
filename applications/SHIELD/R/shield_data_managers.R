@@ -6,15 +6,14 @@
 SHIELD.DATA.MANAGER.FILES <- c(census = "census.manager.rdata",
                                syphilis = "syphilis.manager.rdata")
 
-# list(census = <release or NULL>, syphilis = <release>), where NULL means
-# "unpinned": census then loads the promoted census (census-manager-latest).
+# list(census = <release or NULL>, syphilis = <release or NULL>). Each manager
+# names either a dated release (for example syphilis-manager-v2026.10.09) or
+# latest, written "<name>-manager-latest" or (older) "unpinned". NULL means
+# latest: the loader follows the manager's promoted release, and the data
+# binding records the release it resolved to. A calibration that may feed a
+# paper pins dated releases at its start, so every stage uses the same data.
 shield.declared.data.managers <- function(path) {
-    declared <- declared.data.managers(path, SHIELD.DATA.MANAGER.FILES)
-    if (is.null(declared$syphilis)) {
-        stop("Cannot read ", basename(path), ": syphilis is unpinned; name a dated release such as ",
-             "syphilis-manager-v2026.10.09", call. = FALSE)
-    }
-    declared
+    declared.data.managers(path, SHIELD.DATA.MANAGER.FILES, latest.aliases = TRUE)
 }
 
 # A manager already in memory is reused, as before. Warn when it is not the
