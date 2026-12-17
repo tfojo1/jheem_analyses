@@ -8,7 +8,7 @@
 # 2. N_ind_t     = P_ind_2017 * male adult.population in year t    (this is the denominator outcome)
 # 3. Prep_prop_t = male prep in year t / N_ind_t
 
-#Geographies: county and state (source = cdc.prep); MSA (source = prep.cdc.aggregated.county)
+#Geographies: county, state and national (source = cdc.prep); MSA (source = prep.cdc.aggregated.county)
 
 # Register New Outcomes ---------------------------------------------------
 syphilis.manager$register.outcome(
@@ -47,6 +47,18 @@ male.population <- bind_rows(
     filter(count > 0)%>%
     rename(male.population = count)
 
+#Connecticut and DC have no state level adult.population, so sum it from their counties (DC is the single county 11001).
+#Connecticut uses its old counties through 2019 and its planning regions from 2020 on; only one set has data in any year.
+missing.state.population <- male.population%>%
+    mutate(state = case_when(grepl("^09[0-9]{3}$", location) ~ "CT",
+                             location == "11001" ~ "DC"))%>%
+    filter(!is.na(state))%>%
+    group_by(year, location = state)%>%
+    summarise(male.population = sum(male.population), .groups = "drop")%>%
+    anti_join(male.population, by = c("year", "location")) #only used if the state isn't already there
+
+male.population <- bind_rows(male.population, missing.state.population)
+
 male.indications.2017 <- bind_rows(
     get.male.data('prep.indications', 'cdc.prep.indications', 'cdc'),
     get.male.data('prep.indications', 'prep.indications.aggregated.county', 'cdc'))%>%
@@ -83,13 +95,29 @@ if (nrow(above.one) > 0) {
     print(above.one%>% select(year, location, male.prep, eligible.men, proportion.receiving.prep))
 }
 
-eligible.men.prep <- eligible.men.prep%>% filter(proportion.receiving.prep <= 1)
+eligible.men.prep <- eligible.men.prep%>%
+    filter(proportion.receiving.prep <= 1)%>%
+    mutate(details = "Calculated from CDC Atlas Plus male PrEP and 2017 male PrEP indications, and Census male adult population")
+
+# National ----------------------------------------------------------------
+#Atlas Plus doesn't give us national prep data, so the national value is summed from the states: total men receiving prep / total eligible men.
+#Some states are suppressed (34 states have data in 2017, 46 in 2022, counting DC), so both sums only use the states with data in that year.
+#Those states have 95-99% of the men with indications. This means the national denominator is slightly below the true US total.
+national.men.prep <- eligible.men.prep%>%
+    filter(location %in% c(state.abb, "DC"))%>%
+    group_by(year, source)%>%
+    summarise(male.prep = sum(male.prep),
+              eligible.men = sum(eligible.men),
+              .groups = "drop")%>%
+    mutate(location = "US",
+           proportion.receiving.prep = male.prep/eligible.men,
+           details = "Summed from the states with data in each year. Calculated from CDC Atlas Plus male PrEP and 2017 male PrEP indications, and Census male adult population")
+
+eligible.men.prep <- bind_rows(eligible.men.prep, national.men.prep)
 
 # Put ---------------------------------------------------------------------
-#Denominator goes first, then the proportion; each source is put separately
-for (one.source in unique(eligible.men.prep$source)) {
-
-    source.data <- eligible.men.prep%>% filter(source == one.source)
+#Denominator goes first, then the proportion; each source (and the national data) is put separately
+for (source.data in split(eligible.men.prep, list(eligible.men.prep$source, eligible.men.prep$details), drop = TRUE)) {
 
     denominator.put <- source.data%>%
         mutate(outcome = 'proportion.of.eligible.men.receiving.prep.denominator')%>%
@@ -104,13 +132,13 @@ for (one.source in unique(eligible.men.prep$source)) {
         syphilis.manager$put.long.form(
             data = as.data.frame(data),
             ontology.name = 'cdc',
-            source = one.source,
+            source = unique(source.data$source),
             dimension.values = list(),
             metadata = list(
                 author = "Centers for Disease Control and Prevention",
                 year = "2000-2025",
                 access.date= "3-19-26",
                 url = "https://www.cdc.gov/nchhstp/about/atlasplus.html",
-                details = "Calculated from CDC Atlas Plus male PrEP and 2017 male PrEP indications, and Census male adult population"))
+                details = unique(source.data$details)))
     }
 }
