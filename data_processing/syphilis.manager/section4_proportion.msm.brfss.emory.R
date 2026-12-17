@@ -131,28 +131,28 @@ for (data in data.list.brfss.msm.n.eff.put) {
 #===============================================================================
 surveillance.manager = load.data.manager(name="surveillance.manager", file="Q:/data_managers/surveillance.manager.rdata")
 
+#As of 12-17-26 the HIV manager no longer has a sex dimension for these outcomes. exact=FALSE reads year__location,
+#or year__location__sex from an older surveillance manager (where only males have data).
 #Pull 2011
-emory_sex_2011 = as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory$emory$year__location__sex)%>%
+emory_sex_2011 = as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory$emory[["year__location", exact=FALSE]])%>%
 rename(value = Freq)%>%
   mutate(year = as.character(year))%>%
   mutate(location = as.character(location))%>%
-  mutate(sex = as.character(sex))%>%
   mutate(value = as.numeric(value))%>%
   mutate(outcome = "proportion.msm")%>%
   filter(location != "51515")%>% #Removed this from the locations package March 2025%>%
-    select(-sex)%>%
+    select(-any_of("sex"))%>%
     filter(!is.na(value))
     
 #Pull 2020
-emory_sex_2020 = as.data.frame.table(surveillance.manager$data$proportion.msm.last.year$estimate$emory$emory$year__location__sex)%>%
+emory_sex_2020 = as.data.frame.table(surveillance.manager$data$proportion.msm.last.year$estimate$emory$emory[["year__location", exact=FALSE]])%>%
     rename(value = Freq)%>%
     mutate(year = as.character(year))%>%
     mutate(location = as.character(location))%>%
-    mutate(sex = as.character(sex))%>%
     mutate(value = as.numeric(value))%>%
     mutate(outcome = "proportion.msm.last.year")%>%
     filter(location != "51515")%>% #Removed this from the locations package March 2025%>%
-    select(-sex)%>%
+    select(-any_of("sex"))%>%
     filter(!is.na(value))
 
 
@@ -244,12 +244,13 @@ emory_sex_2020 = as.data.frame.table(surveillance.manager$data$proportion.msm.la
 #Adding aggregated proportion.msm by MSA for 2011 only.  This is because
   #2020 data already has data by MSA.
   
-  agg.msa.2011 <- as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory.aggregated$emory$year__location__sex)%>%
-      select(-sex)%>%
+  agg.msa.2011 <- as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory.aggregated$emory[["year__location", exact=FALSE]])%>%
+      select(-any_of("sex"))%>%
       mutate(year = as.character(year),
              value = as.numeric(Freq),
              location = as.character(location),
-             outcome = "proportion.msm")
+             outcome = "proportion.msm")%>%
+      filter(!is.na(value))
   
       
       data.manager$put.long.form(

@@ -18,13 +18,13 @@
 #I'm pulling the 2013 proportion msm from Emory#
 
 proportion.msm.county <- as.data.frame.table(surveillance.manager$data$proportion.msm$estimate$emory$emory$year__location)%>% rename(proprtion.msm = Freq) %>% filter(str_detect(location, "^\\d{5}$"))%>%
-    filter(year == "2011") %>% select(-year)
+    filter(year == "2011") %>% filter(!is.na(proprtion.msm)) %>% select(-year, -any_of("sex")) #sex is only there in surveillance managers from before 12-17-26
 
 #2000-2025
 male.population.data <- as.data.frame.table(syphilis.manager$data$adult.population$estimate$census.population$census.adults$year__location__sex) %>% filter(sex == 'male')%>% rename(male.population.count = Freq)
 
 #Combine population data with MSM proportion data:
-all.male.data <- inner_join(male.population.data, proportion.msm.county, by=c( "location", "sex"))
+all.male.data <- inner_join(male.population.data, proportion.msm.county, by="location")
 #NOTE: there are a few instances where there is either population or MSM data missing.  The inner join removes this but in the full join you can see it.
 
 #Calculate the Count of MSM:
