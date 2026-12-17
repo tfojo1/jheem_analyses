@@ -1,0 +1,8 @@
+# Data managers the HIV models use: EHE, EHE26 and everything else that sources source_code.R.
+# "-latest" loads the promoted release, so a new one is picked up when it's promoted. To keep
+# the same data, name a dated release instead and commit, for example
+# hiv-surveillance-manager-v2026.12.02; keep the same releases across a calibration's stages.
+# Releases: https://github.com/tfojo1/jheem_analyses/releases
+name,file,release
+hiv-surveillance,surveillance.manager.rdata,hiv-surveillance-manager-latest
+census,census.manager.rdata,census-manager-latest

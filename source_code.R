@@ -23,21 +23,30 @@ source('../jheem_analyses/commoncode/file_paths.R')
 set.jheem.root.directory(ROOT.DIR)
 
 # Set up file paths
-# Load the data managers
+# Load the data managers, at the releases applications/EHE/data_managers.csv names
+source('../jheem_analyses/commoncode/declared_data_managers.R')
+HIV.DATA.MANAGERS = declared.data.managers('../jheem_analyses/applications/EHE/data_managers.csv',
+                                           files = c('hiv-surveillance' = 'surveillance.manager.rdata',
+                                                     'census' = 'census.manager.rdata'),
+                                           latest.aliases = T)
 if (!exists('SURVEILLANCE.MANAGER'))
 {
     cat("Loading Surveillance Manager (may take a minute or two)...")
-    SURVEILLANCE.MANAGER = load.data.manager.from.cache('surveillance.manager.rdata', set.as.default=T)
+    SURVEILLANCE.MANAGER = load.data.manager.from.cache('surveillance.manager.rdata', set.as.default=T,
+                                                        release.tag=HIV.DATA.MANAGERS[['hiv-surveillance']])
     cat("Done!\n")
-}
+} else
+    check.loaded.data.manager(SURVEILLANCE.MANAGER, 'SURVEILLANCE.MANAGER', HIV.DATA.MANAGERS[['hiv-surveillance']])
   
 
 if (!exists('CENSUS.MANAGER'))
 {
     cat("Loading Census Manager (may take a minute or two)...")
-    CENSUS.MANAGER = load.data.manager.from.cache('census.manager.rdata', set.as.default=F)
+    CENSUS.MANAGER = load.data.manager.from.cache('census.manager.rdata', set.as.default=F,
+                                                  release.tag=HIV.DATA.MANAGERS[['census']])
     cat("Done!\n")
-}
+} else
+    check.loaded.data.manager(CENSUS.MANAGER, 'CENSUS.MANAGER', HIV.DATA.MANAGERS[['census']])
   
 
 # Load the data - this will eventually be replaced with jheem2's native data manager

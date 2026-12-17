@@ -7,6 +7,7 @@ script.path <- normalizePath(sub("^--file=", "", script.argument))
 shield.dir <- normalizePath(file.path(dirname(script.path), ".."))
 analyses.path <- normalizePath(file.path(shield.dir, "../.."))
 helpers <- new.env(parent = globalenv())
+sys.source(file.path(analyses.path, "commoncode/declared_data_managers.R"), envir = helpers)
 sys.source(file.path(shield.dir, "R/shield_data_managers.R"), envir = helpers)
 
 expect.error <- function(expr, pattern) {
@@ -53,10 +54,11 @@ assigns <- function(expression, name) {
         identical(expression[[2L]], as.name(name))
 }
 is.library.call <- function(expression) is.call(expression) && identical(expression[[1L]], as.name("library"))
-start <- which(vapply(expressions, assigns, logical(1), "SHIELD.DATA.MANAGERS")) - 1L
+start <- which(vapply(expressions, assigns, logical(1), "SHIELD.DATA.MANAGERS")) - 2L
 end <- which(vapply(expressions, is.library.call, logical(1)))
 stopifnot(length(start) == 1L, length(end) > 0L, end[[1L]] > start,
-          grepl("shield_data_managers.R", deparse(expressions[[start]]), fixed = TRUE))
+          grepl("declared_data_managers.R", deparse(expressions[[start]]), fixed = TRUE),
+          grepl("shield_data_managers.R", deparse(expressions[[start + 1L]]), fixed = TRUE))
 selection <- expressions[seq.int(start, end[[1L]] - 1L)]
 select <- function(recorded = FALSE, analyses = analyses.path) {
     env <- new.env(parent = globalenv())
@@ -84,6 +86,8 @@ stopifnot(identical(recorded$syphilis, "syphilis-manager-v2026.07.27"),
 # An unpinned census is still announced, so the log always says what was requested
 unpinned.tree <- tempfile("analyses")
 dir.create(file.path(unpinned.tree, "applications/SHIELD/R"), recursive = TRUE)
+dir.create(file.path(unpinned.tree, "commoncode"))
+file.copy(file.path(analyses.path, "commoncode/declared_data_managers.R"), file.path(unpinned.tree, "commoncode"))
 file.copy(file.path(shield.dir, "R/shield_data_managers.R"), file.path(unpinned.tree, "applications/SHIELD/R"))
 writeLines(c(header, census, syphilis), file.path(unpinned.tree, "applications/SHIELD/data_managers.csv"))
 unpinned <- select(analyses = unpinned.tree)

@@ -1,0 +1,70 @@
+# The HIV models' data_managers.csv: its rules, and what source_code.R loads because of it.
+# No data, jheem2 or network. (SHIELD's use of the same reader is tested in
+# applications/SHIELD/tests/test-manager-selection.R.)
+# Run from the repository root: Rscript commoncode/tests/test_declared_data_managers.R
+source("commoncode/declared_data_managers.R")
+csv <- "applications/EHE/data_managers.csv"
+files <- c("hiv-surveillance" = "surveillance.manager.rdata", census = "census.manager.rdata")
+header <- "name,file,release"
+write.csv.lines <- function(...) { path <- tempfile(fileext = ".csv"); writeLines(c(...), path); path }
+hiv <- function(release) paste0("hiv-surveillance,surveillance.manager.rdata,", release)
+census <- function(release) paste0("census,census.manager.rdata,", release)
+expect.error <- function(expr, pattern) {
+    message <- tryCatch({ force(expr); NULL }, error = conditionMessage)
+    if (is.null(message) || !grepl(pattern, message, fixed = TRUE))
+        stop("expected an error containing '", pattern, "', got: ", if (is.null(message)) "no error" else message)
+}
+
+# The rules: latest (either spelling) is NULL; anything else is the release itself
+read <- function(...) declared.data.managers(write.csv.lines(...), files, latest.aliases = TRUE)
+both.latest <- list("hiv-surveillance" = NULL, census = NULL)
+stopifnot(identical(read(header, hiv("hiv-surveillance-manager-latest"), census("census-manager-latest")), both.latest),
+          identical(read("# a comment", header, census("unpinned"), "", hiv("unpinned")), both.latest),
+          identical(read(header, hiv("hiv-surveillance-manager-v2026.12.02"), census("census-manager-latest")),
+                    list("hiv-surveillance" = "hiv-surveillance-manager-v2026.12.02", census = NULL)))
+expect.error(read(header, census("census-manager-latest")), "does not list hiv-surveillance")
+expect.error(read(header, hiv(""), census("unpinned")), "'hiv-surveillance' has no release")
+expect.error(read(header, "hiv-surveillance,syphilis.manager.rdata,unpinned", census("unpinned")), "must be surveillance.manager.rdata")
+expect.error(declared.data.managers(tempfile(), files), "does not exist")
+# Without latest.aliases (SHIELD), only "unpinned" means latest
+stopifnot(identical(declared.data.managers(write.csv.lines(header, census("census-manager-latest")), files["census"]),
+                    list(census = "census-manager-latest")))
+# The committed file is readable (its releases are a scientific choice, not tested here)
+invisible(declared.data.managers(csv, files, latest.aliases = TRUE))
+
+# source_code.R's manager block, evaluated as written with a stand-in loader
+expressions <- parse("source_code.R")
+text <- vapply(expressions, function(e) paste(deparse(e), collapse = " "), "")
+block <- expressions[grepl("declared_data_managers.R|HIV.DATA.MANAGERS", text)]
+stopifnot(length(block) == 4L)
+run.block <- function(releases, in.memory = list()) {
+    root <- tempfile("root"); here <- file.path(root, "jheem_analyses")
+    dir.create(file.path(here, "applications/EHE"), recursive = TRUE); dir.create(file.path(here, "commoncode"))
+    file.copy("commoncode/declared_data_managers.R", file.path(here, "commoncode"))
+    writeLines(c(header, hiv(releases[[1]]), census(releases[[2]])), file.path(here, csv))
+    env <- new.env(parent = globalenv()); loads <- character(); warned <- character()
+    env$source <- function(file) sys.source(file, envir = env)
+    env$exists <- function(x, ...) if (x %in% c("SURVEILLANCE.MANAGER", "CENSUS.MANAGER")) !is.null(env[[x]]) else base::exists(x, envir = env, ...)
+    env$get.data.manager.provenance <- function(manager) manager
+    env$load.data.manager.from.cache <- function(file, set.as.default, offline = FALSE, release.tag = NULL) {
+        loads <<- c(loads, paste(file, set.as.default, if (is.null(release.tag)) "latest" else release.tag)); list(release = "loaded") }
+    for (name in names(in.memory)) env[[name]] <- list(release = in.memory[[name]], modified = FALSE)
+    old <- setwd(here); on.exit(setwd(old))
+    withCallingHandlers(utils::capture.output(for (e in block) eval(e, env)),
+                        warning = function(w) { warned <<- c(warned, conditionMessage(w)); invokeRestart("muffleWarning") })
+    list(loads = loads, warned = warned)
+}
+latest <- c("hiv-surveillance-manager-latest", "census-manager-latest")
+dated <- c("hiv-surveillance-manager-v2026.12.02", "census-manager-v2026.11.05")
+loaded <- function(x) list(SURVEILLANCE.MANAGER = x[[1]], CENSUS.MANAGER = x[[2]])
+# On latest: the same two calls as before the file existed, with no release named
+stopifnot(identical(run.block(latest)$loads, c("surveillance.manager.rdata TRUE latest", "census.manager.rdata FALSE latest")),
+          identical(run.block(dated)$loads, paste(c("surveillance.manager.rdata TRUE", "census.manager.rdata FALSE"), dated)))
+# Already loaded: reused, never reloaded. On latest, silently; on a date, with a warning if it's another release
+again <- run.block(latest, loaded(dated)); same <- run.block(dated, loaded(dated))
+other <- run.block(dated, loaded(c("hiv-surveillance-manager-v2026.11.12", "census-manager-v2026.11.05")))
+stopifnot(!length(again$loads), !length(again$warned), !length(same$loads), !length(same$warned), !length(other$loads),
+          length(other$warned) == 1L,
+          grepl("SURVEILLANCE.MANAGER is already loaded from hiv-surveillance-manager-v2026.11.12, not the declared hiv-surveillance-manager-v2026.12.02",
+                other$warned, fixed = TRUE))
+cat("declared data manager tests passed\n")

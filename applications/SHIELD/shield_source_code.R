@@ -79,6 +79,7 @@ JHEEM2.BRANCH       <- "dev"      # branch required by the ordinary source path
 # applications/SHIELD/data_managers.csv lists them: edit a release there and
 # commit, keeping the same releases across a calibration's stages. A failed
 # online lookup stops; it never substitutes an older cached manager.
+source(file.path(JHEEM.ANALYSES.PATH, "commoncode/declared_data_managers.R"))
 source(file.path(JHEEM.ANALYSES.PATH, "applications/SHIELD/R/shield_data_managers.R"))
 SHIELD.DATA.MANAGERS <- shield.declared.data.managers(
   file.path(JHEEM.ANALYSES.PATH, "applications/SHIELD/data_managers.csv"))
