@@ -24,6 +24,7 @@
 #' coverage? Can also be used on counts, though caution is advised.
 #' @param source.for.denominator If aggregating a proportion or rate, this will default to the "from.source.name" unless specified.
 #' @param ontology.for.denominator Normally needs it (and assumes it) to be the same as the ontology it's getting proportion or rate data from. But if you need to override this somehow, try this (at your own risk)
+#' @param sex.for.denominator Use when a proportion only describes one sex but isn't stratified by sex (e.g. 'male' for proportion.msm): the denominator is then that sex's data, rather than the total. Default NULL uses the denominator with the same stratification as the outcome.
 #'
 put.msa.data.as.new.source.NEW <- function(data.manager,
                                            outcome,
@@ -42,6 +43,7 @@ put.msa.data.as.new.source.NEW <- function(data.manager,
                                            metric = 'estimate',
                                            source.for.denominator=NULL,
                                            ontology.for.denominator=NULL,
+                                           sex.for.denominator=NULL,
                                            debug=F) {
 
     if (debug) browser()
@@ -115,7 +117,8 @@ put.msa.data.as.new.source.NEW <- function(data.manager,
 
                 # if (strat_name == "year__location__race") browser()
                 # if (debug) browser()
-                if (scale %in% c("proportion", "rate") && !(strat_name %in% names(denominator_data_for_ontology))) next
+                denominator_strat_name <- if (is.null(sex.for.denominator)) strat_name else paste0(strat_name, "__sex")
+                if (scale %in% c("proportion", "rate") && !(denominator_strat_name %in% names(denominator_data_for_ontology))) next
 
                 strat_data <- outcome_data_all_ontologies[[ont_name]][[strat_name]]
                 strat_ids <- outcome_ids_all_ontologies[[ont_name]][[strat_name]]
@@ -182,7 +185,9 @@ put.msa.data.as.new.source.NEW <- function(data.manager,
                     # we will do weighted average of A and B IF
                     # A and B account for >90% of the A:E relative contribution outcome total?
 
-                    strat_denominator_data <- denominator_data_for_ontology[[strat_name]]
+                    strat_denominator_data <- denominator_data_for_ontology[[denominator_strat_name]]
+                    if (!is.null(sex.for.denominator))
+                        strat_denominator_data <- subset_to_one_sex(strat_denominator_data, sex.for.denominator)
                     denominator_from_locations_present <- intersect(from_locations, dimnames(strat_denominator_data)$location)
                     from_locations_in_both <- intersect(from_locations_present, denominator_from_locations_present)
                     if (length(from_locations_in_both)==0) next
@@ -439,4 +444,20 @@ subset_by_year_location <- function(data, select.years, select.locations) {
                           }),
                           drop = F)
     do.call('[', subset_arguments)
+}
+
+
+#' @description
+#' Subset the data to one sex and drop the sex dimension, so that it lines up
+#' with data that is not stratified by sex. Expects sex to be the last dimension.
+#'
+subset_to_one_sex <- function(data, sex) {
+    dim_names <- dimnames(data)
+    if (names(dim_names)[length(dim_names)] != "sex" || !(sex %in% dim_names$sex))
+        stop(paste0("Cannot use sex.for.denominator '", sex, "': the denominator data does not have it"))
+    keep_dim_names <- dim_names[-length(dim_names)]
+    values_per_sex <- prod(sapply(keep_dim_names, length))
+    sex_index <- match(sex, dim_names$sex)
+    array(data[(sex_index - 1) * values_per_sex + seq_len(values_per_sex)],
+          sapply(keep_dim_names, length), keep_dim_names)
 }

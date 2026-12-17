@@ -6,7 +6,7 @@
 #Data from BRFSS is weighted and calculated as 
 #(count MSM) / (count male population with response to sexual orientation and sex cols)
 
-#Updated 11-30-26
+#Updated 12-17-26: removed the sex dimension from proportion.msm, proportion.msm.n and proportion.msm.last.year; corrected the variance
 #===============================================================================
 
 calc.msm = function(data, strata = character()) {
@@ -16,10 +16,10 @@ calc.msm = function(data, strata = character()) {
         group_by(across(all_of(c("year", "location", strata)))) %>%
         summarise(msm_total  = sum(msm * `_LLCPWT`),
                   n_weighted = sum(`_LLCPWT`),
+                  sum_sq_weight = sum(`_LLCPWT`^2),   #needed for the variance; has to be calculated here while there is one row per person
                   value      = msm_total / n_weighted,
-                  `_LLCPWT`    = sum(`_LLCPWT`),
                   .groups = "drop") %>%
-        mutate(year = as.character(year), outcome = "proportion.msm", sex = "male") %>%
+        mutate(year = as.character(year), outcome = "proportion.msm") %>%   #No sex column: proportion.msm is not stratified by sex, to match the syphilis manager (denominator is still males only, see filter above)
         as.data.frame()
 }
 
@@ -48,7 +48,7 @@ for (data in msm.state.total) {
     data = data,
     ontology.name = 'brfss',
     source = 'brfss',
-    dimension.values = list(sex = "male"),
+    dimension.values = list(),
     url = 'https://www.cdc.gov/brfss/index.html',
     details = 'Behavioral Risk Factor Surveillance System')
 }
@@ -62,7 +62,7 @@ for (data in msm.state.race) {
     data = data,
     ontology.name = 'brfss',
     source = 'brfss',
-    dimension.values = list(sex = "male"),
+    dimension.values = list(),
     url = 'https://www.cdc.gov/brfss/index.html',
     details = 'Behavioral Risk Factor Surveillance System')
 }
@@ -76,7 +76,7 @@ for (data in msm.state.age) {
     data = data,
     ontology.name = 'brfss',
     source = 'brfss',
-    dimension.values = list(sex = "male"),
+    dimension.values = list(),
     url = 'https://www.cdc.gov/brfss/index.html',
     details = 'Behavioral Risk Factor Surveillance System')
 }
@@ -93,7 +93,7 @@ proportion.msm.n.total = lapply(data.list.brfss.state.msm, function(file){
     filename = file[[1]]
     
     data <- data %>%
-        select(year, location, n_weighted, sex)%>%
+        select(year, location, n_weighted)%>%
         rename(value = n_weighted)%>%
         mutate(outcome = "proportion.msm.n")
     
@@ -107,7 +107,7 @@ proportion.msm.n.race = lapply(data.list.brfss.state.msm.race, function(file){
     filename = file[[1]]
     
     data <- data %>%
-        select(year, location, n_weighted, sex, race)%>%
+        select(year, location, n_weighted, race)%>%
         rename(value = n_weighted)%>%
         mutate(outcome = "proportion.msm.n")
     
@@ -121,7 +121,7 @@ proportion.msm.n.age = lapply(data.list.brfss.state.msm.age, function(file){
     filename = file[[1]]
     
     data <- data %>%
-        select(year, location, n_weighted, sex, age)%>%
+        select(year, location, n_weighted, age)%>%
         rename(value = n_weighted)%>%
         mutate(outcome = "proportion.msm.n")
     
@@ -137,7 +137,7 @@ for (data in msm.n.total) {
         data = data,
         ontology.name = 'brfss',
         source = 'brfss',
-        dimension.values = list(sex = "male"),
+        dimension.values = list(),
         url = 'https://www.cdc.gov/brfss/index.html',
         details = 'Behavioral Risk Factor Surveillance System')
 }
@@ -151,7 +151,7 @@ for (data in msm.n.race) {
         data = data,
         ontology.name = 'brfss',
         source = 'brfss',
-        dimension.values = list(sex = "male"),
+        dimension.values = list(),
         url = 'https://www.cdc.gov/brfss/index.html',
         details = 'Behavioral Risk Factor Surveillance System')
 }
@@ -165,7 +165,7 @@ for (data in msm.n.age) {
         data = data,
         ontology.name = 'brfss',
         source = 'brfss',
-        dimension.values = list(sex = "male"),
+        dimension.values = list(),
         url = 'https://www.cdc.gov/brfss/index.html',
         details = 'Behavioral Risk Factor Surveillance System')
 }
@@ -174,26 +174,22 @@ for (data in msm.n.age) {
 
 # Update for May 2025: Add in Variance value for proportion.msm data
 # Create Variance for proportion.msm data from BRFSS (note, this is only by state level)
-#stratifications: sex; sex+race; sex+age
+#stratifications: total; race; age (all males only)
+#variance = p*(1-p)*sum(w^2)/sum(w)^2, which is p*(1-p)/(Kish effective sample size)
 
 #===============================================================================
 
 
-#Variance- Total (sex) -----------------------------------------------------
+#Variance- Total -----------------------------------------------------------
 variance.total.state = lapply(data.list.brfss.state.msm, function(file){
     
     data=file[[2]] 
     filename = file[[1]] 
     
     data <- data %>%
-        mutate(weight_squared = ((`_LLCPWT`)^2))%>%
-        group_by(year, location)%>%
-        mutate(sum_each_sq_weight = sum(weight_squared))%>%
-        ungroup()%>%
-        mutate(variance = value*(1-value)*(sum_each_sq_weight)/ ((n_weighted)^2))%>% #n_weighted is the sum of the weights by strata
+        mutate(variance = value*(1-value)*sum_sq_weight/ (n_weighted^2))%>% #n_weighted is the sum of the weights by strata; sum_sq_weight is the sum of the squared weights
         select(year, location, outcome, variance)%>%
-        rename(value = variance)%>% #rename the old value to now be variance.  This now represents the variance metric for the proportion tested outcome
-        mutate(sex = "male")
+        rename(value = variance) #rename the old value to now be variance.  This now represents the variance metric for the proportion tested outcome
     
     data<- data[!duplicated(data), ]
     
@@ -202,19 +198,15 @@ variance.total.state = lapply(data.list.brfss.state.msm, function(file){
 })
 
 
-#Variance- Sex+Race -----------------------------------------------------
-variance.sex.state = lapply(data.list.brfss.state.msm.race, function(file){
+#Variance- Race ---------------------------------------------------------
+variance.race.state = lapply(data.list.brfss.state.msm.race, function(file){
     
     data=file[[2]] 
     filename = file[[1]] 
     
     data <- data %>%
-        mutate(weight_squared = ((`_LLCPWT`)^2))%>%
-        group_by(year, location, sex, race)%>%
-        mutate(sum_each_sq_weight = sum(weight_squared))%>%
-        ungroup()%>%
-        mutate(variance = value*(1-value)*(sum_each_sq_weight)/ ((n_weighted)^2))%>% #n_weighted is the sum of the weights by strata
-        select(year, location, outcome, variance, race, sex)%>%
+        mutate(variance = value*(1-value)*sum_sq_weight/ (n_weighted^2))%>% #n_weighted is the sum of the weights by strata; sum_sq_weight is the sum of the squared weights
+        select(year, location, outcome, variance, race)%>%
         rename(value = variance)
     
     data<- data[!duplicated(data), ]
@@ -222,19 +214,15 @@ variance.sex.state = lapply(data.list.brfss.state.msm.race, function(file){
     data= as.data.frame(data)
     list(filename, data) 
 })
-#Variance- Sex+Age -----------------------------------------------------
+#Variance- Age ---------------------------------------------------------
 variance.age.state = lapply(data.list.brfss.state.msm.age, function(file){
     
     data=file[[2]] 
     filename = file[[1]] 
     
     data <- data %>%
-        mutate(weight_squared = ((`_LLCPWT`)^2))%>%
-        group_by(year, location, sex, age)%>%
-        mutate(sum_each_sq_weight = sum(weight_squared))%>%
-        ungroup()%>%
-        mutate(variance = value*(1-value)*(sum_each_sq_weight)/ ((n_weighted)^2))%>% #n_weighted is the sum of the weights by strata
-        select(year, location, outcome, variance, age, sex)%>%
+        mutate(variance = value*(1-value)*sum_sq_weight/ (n_weighted^2))%>% #n_weighted is the sum of the weights by strata; sum_sq_weight is the sum of the squared weights
+        select(year, location, outcome, variance, age)%>%
         rename(value = variance)
     
     data<- data[!duplicated(data), ]
@@ -259,9 +247,9 @@ for (data in prop.msm.variance.state) {
         details = 'Behavioral Risk Factor Surveillance System')
 }
 
-prop.msm.variance.sex.state= lapply(variance.sex.state, `[[`, 2)
+prop.msm.variance.race.state= lapply(variance.race.state, `[[`, 2)
 
-for (data in prop.msm.variance.sex.state) {
+for (data in prop.msm.variance.race.state) {
     
     data.manager$put.long.form(
         data = data,
@@ -384,9 +372,6 @@ data.list.emory.msm.county = lapply(data.list.emory.msm, function(file){
   
   data = subset(data, data$location != "51515") #Removed this from the locations package March 2025
 
-  #Need to add sex column in for put statment dimensions
-  data$sex = "male"
-  
   data= as.data.frame(data)
   
   list(filename, data)
@@ -418,11 +403,8 @@ data.list.emory.msm.msa = lapply(data.list.emory.msm, function(file){
     
     data$value = as.numeric(data$sum_msm/data$sum_adult_men)
     
-    #Need to add sex column in for put statment dimensions
-    data$sex = "male"
-    
     data <- data %>%
-      select(year, location, outcome, sex, value)
+      select(year, location, outcome, value)
   
     data<- data[!duplicated(data), ]
     
@@ -454,11 +436,8 @@ data.list.emory.msm.state = lapply(data.list.emory.msm, function(file){
   
   data$value = as.numeric(data$sum_msm/data$sum_adult_men)
   
-  #Need to add sex column in for put statement dimensions
-  data$sex = "male"
-  
     data <- data %>%
-      select(year, location, outcome, sex, value)
+      select(year, location, outcome, value)
   
   data<- data[!duplicated(data), ]
   
@@ -482,7 +461,7 @@ for (data in msm.emory.county) {
     data = data,
     ontology.name = 'emory',
     source = 'emory',
-    dimension.values = list(sex = "male"),
+    dimension.values = list(),
     url = 'https://prismhealth.emory.edu/estimating-the-population-sizes-of-men-who-have-sex-with-men-in-us-states-and-counties-using-data-from-the-american-community-survey/',
     details = 'Emory University MSM Research from American Community Survey')
 }
@@ -496,7 +475,7 @@ for (data in msm.emory.msa ) {
     data = data,
     ontology.name = 'emory',
     source = 'emory',
-    dimension.values = list(sex = "male"),
+    dimension.values = list(),
     url = 'https://prismhealth.emory.edu/estimating-the-population-sizes-of-men-who-have-sex-with-men-in-us-states-and-counties-using-data-from-the-american-community-survey/',
     details = 'Emory University MSM Research from American Community Survey')
 }
@@ -510,7 +489,7 @@ for (data in msm.emory.state ) {
     data = data,
     ontology.name = 'emory',
     source = 'emory',
-    dimension.values = list(sex = "male"),
+    dimension.values = list(),
     url = 'https://prismhealth.emory.edu/estimating-the-population-sizes-of-men-who-have-sex-with-men-in-us-states-and-counties-using-data-from-the-american-community-survey/',
     details = 'Emory University MSM Research from American Community Survey')
 }
@@ -673,7 +652,7 @@ for (data in emory.new.data.clean.put ) {
         data = data,
         ontology.name = 'emory',
         source = 'emory',
-        dimension.values = list(sex = "male"),
+        dimension.values = list(),
         url = 'https://academic.oup.com/ofid/article/13/4/ofag148/8651134',
         details = 'Emory University MSM Research from American Community Survey')
 }

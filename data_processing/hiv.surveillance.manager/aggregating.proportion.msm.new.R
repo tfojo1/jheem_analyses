@@ -1,6 +1,7 @@
 #This code is used to aggregation proportion.msm data from Emory estimates for 2013 data only.
 #2013 data is only available by county so we aggregate it to state and MSA.  2020 updated Emory data is
 #available at county, state, and MSA level.
+#proportion.msm has no sex dimension but it is a proportion of men, so sex.for.denominator weights the counties by their male population.
 
 source('data_processing/aggregate_county_to_msa_new.R') #updated for 2026.
 source('../jheem2/R/HELPERS_array_helpers.R') 
@@ -25,6 +26,7 @@ put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
                                ontology.for.relative.contribution = 'census.adults',
                                source.for.denominator='census.population',
                                ontology.for.denominator='census.adults',
+                               sex.for.denominator='male',
                                details.for.new.data= "aggregated from 2013 Emory estimates")
 
 put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
@@ -41,6 +43,7 @@ put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
                                ontology.for.relative.contribution = 'census.adults',
                                source.for.denominator='census.population',
                                ontology.for.denominator='census.adults',
+                               sex.for.denominator='male',
                                details.for.new.data= "aggregated from 2013 Emory estimates")
 
 put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
@@ -57,4 +60,5 @@ put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
                                ontology.for.relative.contribution = 'census.adults',
                                source.for.denominator='census.population',
                                ontology.for.denominator='census.adults',
+                               sex.for.denominator='male',
                                details.for.new.data = "aggregated from 2013 Emory estimates")

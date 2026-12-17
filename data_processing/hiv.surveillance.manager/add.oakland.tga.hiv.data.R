@@ -385,6 +385,7 @@ put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
                                ontology.for.relative.contribution = 'census.adults',
                                source.for.denominator='census.population',
                                ontology.for.denominator='census.adults',
+                               sex.for.denominator='male',
                                details.for.new.data= "aggregated from 2013 Emory estimates")
 
 put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
@@ -400,6 +401,7 @@ put.msa.data.as.new.source.NEW(outcome = 'proportion.msm',
                                ontology.for.relative.contribution = 'single.year.age.census',
                                source.for.denominator='census.population',
                                ontology.for.denominator='single.year.age.census',
+                               sex.for.denominator='male',
                                details.for.new.data = "aggregated from 2013 Emory estimates")
 #===============================================================================
 
