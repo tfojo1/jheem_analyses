@@ -39,6 +39,9 @@ source('data_processing/syphilis.manager/syphilis.processing.for.merging/new.agg
 # Calculates outcomes 'estimated.count.msm' and 'ps.diag.rate.among.msm': 
 source('data_processing/syphilis.manager/mergecode_ps.diag.rate.among.msm.R')
 
+# Calculates outcome 'Proportion.of.eligible.men.receiving.prep' (Zoe). Uses the MSA prep data from new.aggregation.method.R, so keep it after that:
+source('data_processing/syphilis.manager/mergecode_proportion.of.eligible.men.receiving.prep.R')
+
 # Inspect Marginals QA Check ----------------------------------------------
 syphilis.manager$inspect_marginals()
 
