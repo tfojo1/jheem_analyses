@@ -29,6 +29,7 @@
 #         }
 
 # Working directory must be jheem_analyses/
+HIV.DATA.MANAGERS.CSV = '../jheem_analyses/applications/EHE26/data_managers.csv' # EHE26's data releases
 source('../jheem_analyses/applications/EHE/ehe_specification.R')
 
 # 1. LOAD A CALIBRATED SIMSET AND KEEP 2 SIMULATIONS ----

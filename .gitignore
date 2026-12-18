@@ -2,8 +2,7 @@
 *.Rhistory
 *.Ruserdata
 *.csv
-!applications/SHIELD/data_managers.csv
-!applications/EHE/data_managers.csv
+!applications/*/data_managers.csv
 *.png
 *.pptx
 *.html

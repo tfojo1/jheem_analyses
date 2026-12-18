@@ -80,6 +80,7 @@ if (length(already.saved) > 0) {
 print(paste0(length(STATES.TO.RUN), " states to extract into ", RAW.DIR,
              if (length(STATES.TO.RUN) > 0) paste0(": ", paste(STATES.TO.RUN, collapse = ', ')) else ''))
 
+HIV.DATA.MANAGERS.CSV = '../jheem_analyses/applications/EHE26/data_managers.csv' # EHE26's data releases
 # jheem2 and the EHE spec are loaded only if there is something to extract
 if (length(STATES.TO.RUN) > 0)
     source('../jheem_analyses/applications/EHE/ehe_specification.R')

@@ -23,9 +23,15 @@ source('../jheem_analyses/commoncode/file_paths.R')
 set.jheem.root.directory(ROOT.DIR)
 
 # Set up file paths
-# Load the data managers, at the releases applications/EHE/data_managers.csv names
+# Load the data managers, at the releases the analysis's data_managers.csv names. An analysis
+# names its own csv by setting HIV.DATA.MANAGERS.CSV before sourcing this file (EHE26 does);
+# otherwise it is applications/EHE/data_managers.csv.
 source('../jheem_analyses/commoncode/declared_data_managers.R')
-HIV.DATA.MANAGERS = declared.data.managers('../jheem_analyses/applications/EHE/data_managers.csv',
+if (!exists('HIV.DATA.MANAGERS.CSV'))
+    HIV.DATA.MANAGERS.CSV = '../jheem_analyses/applications/EHE/data_managers.csv'
+if (!file.exists(HIV.DATA.MANAGERS.CSV))
+    stop("Cannot find '", HIV.DATA.MANAGERS.CSV, "', which HIV.DATA.MANAGERS.CSV names")
+HIV.DATA.MANAGERS = declared.data.managers(HIV.DATA.MANAGERS.CSV,
                                            files = c('hiv-surveillance' = 'surveillance.manager.rdata',
                                                      'census' = 'census.manager.rdata'),
                                            latest.aliases = T)
