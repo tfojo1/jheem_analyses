@@ -17,9 +17,11 @@ shield.declared.data.managers <- function(path) {
 }
 
 # A manager already in memory is reused, as before. Warn when it is not the
-# declared release, or its contents changed after loading.
-shield.check.loaded.data.manager <- function(manager, variable, declared) {
-    check.loaded.data.manager(manager, variable, declared)
+# declared release, or its contents changed after loading, or (name given) when it
+# comes from another manager's file, such as the HIV models' surveillance manager.
+shield.check.loaded.data.manager <- function(manager, variable, declared, name = NULL) {
+    check.loaded.data.manager(manager, variable, declared,
+                              file = if (!is.null(name)) SHIELD.DATA.MANAGER.FILES[[name]])
 }
 
 # Makes SHIELD's two managers jheem2's session data binding, when jheem2 has

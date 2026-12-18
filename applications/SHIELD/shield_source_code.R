@@ -291,7 +291,7 @@ if (!exists("CENSUS.MANAGER")) {
 } else if (SHIELD.RECORDED.RUN) {
   stop("Recorded SHIELD run cannot use an already-loaded census manager", call. = FALSE)
 } else {
-  shield.check.loaded.data.manager(CENSUS.MANAGER, "CENSUS.MANAGER", CENSUS.MANAGER.RELEASE.TAG)
+  shield.check.loaded.data.manager(CENSUS.MANAGER, "CENSUS.MANAGER", CENSUS.MANAGER.RELEASE.TAG, "census")
 }
 
 ## --- Syphilis surveillance manager -------------------------------------------
@@ -308,7 +308,7 @@ if (!exists("SURVEILLANCE.MANAGER")) {
   stop("Recorded SHIELD run cannot use an already-loaded syphilis manager", call. = FALSE)
 } else {
   shield.check.loaded.data.manager(SURVEILLANCE.MANAGER, "SURVEILLANCE.MANAGER",
-                                   SYPHILIS.MANAGER.RELEASE.TAG)
+                                   SYPHILIS.MANAGER.RELEASE.TAG, "syphilis")
 }
 
 ## Code can refer to these managers by name: get.data.manager("census"). With

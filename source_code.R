@@ -42,7 +42,8 @@ if (!exists('SURVEILLANCE.MANAGER'))
                                                         release.tag=HIV.DATA.MANAGERS[['hiv-surveillance']])
     cat("Done!\n")
 } else
-    check.loaded.data.manager(SURVEILLANCE.MANAGER, 'SURVEILLANCE.MANAGER', HIV.DATA.MANAGERS[['hiv-surveillance']])
+    check.loaded.data.manager(SURVEILLANCE.MANAGER, 'SURVEILLANCE.MANAGER', HIV.DATA.MANAGERS[['hiv-surveillance']],
+                              file='surveillance.manager.rdata')
   
 
 if (!exists('CENSUS.MANAGER'))
@@ -52,7 +53,8 @@ if (!exists('CENSUS.MANAGER'))
                                                   release.tag=HIV.DATA.MANAGERS[['census']])
     cat("Done!\n")
 } else
-    check.loaded.data.manager(CENSUS.MANAGER, 'CENSUS.MANAGER', HIV.DATA.MANAGERS[['census']])
+    check.loaded.data.manager(CENSUS.MANAGER, 'CENSUS.MANAGER', HIV.DATA.MANAGERS[['census']],
+                              file='census.manager.rdata')
   
 
 # Load the data - this will eventually be replaced with jheem2's native data manager

@@ -104,13 +104,13 @@ stopifnot(is.null(unpinned$census),
 
 #-- A manager already in memory: reused, with a warning only when it is not the declared one --#
 warnings.from <- function(release, modified = FALSE, declared = "syphilis-manager-v2026.10.09",
-                          recorded = TRUE) {
+                          recorded = TRUE, file = NULL) {
     helpers$get.data.manager.provenance <- function(manager) {
-        if (recorded) list(release = release, modified = modified)
+        if (recorded) list(release = release, modified = modified, file = file)
     }
     on.exit(rm("get.data.manager.provenance", envir = helpers))
     seen <- character()
-    withCallingHandlers(helpers$shield.check.loaded.data.manager("manager", "SURVEILLANCE.MANAGER", declared),
+    withCallingHandlers(helpers$shield.check.loaded.data.manager("manager", "SURVEILLANCE.MANAGER", declared, "syphilis"),
                         warning = function(w) { seen <<- c(seen, conditionMessage(w)); invokeRestart("muffleWarning") })
     seen
 }
@@ -122,6 +122,13 @@ stopifnot(identical(warnings.from("syphilis-manager-v2026.10.09"), character()),
                 fixed = TRUE),
           grepl("loaded from an unrecorded release", warnings.from(NULL, recorded = FALSE), fixed = TRUE),
           grepl("rm(SURVEILLANCE.MANAGER)", warnings.from(NULL, recorded = FALSE), fixed = TRUE))
+# On latest: the HIV models' surveillance manager in SURVEILLANCE.MANAGER warns; syphilis's own doesn't
+crossed <- warnings.from("hiv-surveillance-manager-v2026.12.17", declared = NULL, file = "surveillance.manager.rdata")
+stopifnot(identical(warnings.from("syphilis-manager-v2026.12.04", declared = NULL, file = "syphilis.manager.rdata"),
+                    character()),
+          length(crossed) == 1L,
+          grepl("loaded from hiv-surveillance-manager-v2026.12.17 (surveillance.manager.rdata), not syphilis.manager.rdata",
+                crossed, fixed = TRUE))
 #-- The bootstrap's pull: it stops when the pull moves the checkout --#
 # Files read before the pull (data_managers.csv among them) would otherwise come from
 # the old commit and everything sourced after it from the new one.
