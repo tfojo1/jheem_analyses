@@ -7,6 +7,12 @@ on:
       - 'commoncode/cache_manager.R'
       - 'commoncode/data_manager_sources.json'
       - 'commoncode/tests/test_data_manager_release_selection.R'
+      - 'commoncode/declared_data_managers.R'
+      - 'commoncode/tests/test_declared_data_managers.R'
+      - 'applications/EHE/data_managers.csv'
+      - 'applications/EHE26/data_managers.csv'
+      - 'applications/SHIELD/R/shield_data_managers.R'
+      - 'source_code.R'
       - 'applications/SHIELD/shield_source_code.R'
       - 'applications/SHIELD/tests/test-manager-selection.R'
       - 'applications/SHIELD/shield_calib_setup_and_run_modular.R'
@@ -18,6 +24,12 @@ on:
       - 'commoncode/cache_manager.R'
       - 'commoncode/data_manager_sources.json'
       - 'commoncode/tests/test_data_manager_release_selection.R'
+      - 'commoncode/declared_data_managers.R'
+      - 'commoncode/tests/test_declared_data_managers.R'
+      - 'applications/EHE/data_managers.csv'
+      - 'applications/EHE26/data_managers.csv'
+      - 'applications/SHIELD/R/shield_data_managers.R'
+      - 'source_code.R'
       - 'applications/SHIELD/shield_source_code.R'
       - 'applications/SHIELD/tests/test-manager-selection.R'
       - 'applications/SHIELD/shield_calib_setup_and_run_modular.R'
@@ -47,6 +59,8 @@ jobs:
         run: Rscript -e 'install.packages(c("httr2", "jsonlite", "filelock", "openssl"))'
       - name: Check version selection, verification, migration, and offline reads
         run: Rscript commoncode/tests/test_data_manager_release_selection.R
+      - name: Check the HIV models' data_managers.csv
+        run: Rscript commoncode/tests/test_declared_data_managers.R
       - name: Check SHIELD ordinary and recorded manager selection
         run: Rscript applications/SHIELD/tests/test-manager-selection.R
       - name: Check SHIELD run records

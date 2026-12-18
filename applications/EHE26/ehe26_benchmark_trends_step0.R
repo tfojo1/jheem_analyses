@@ -73,6 +73,7 @@
 # Working directory is assumed to be jheem_analyses/
 # Data only. Nothing here runs or changes simulations.
 
+HIV.DATA.MANAGERS.CSV = '../jheem_analyses/applications/EHE26/data_managers.csv' # EHE26's data releases
 source('../jheem_analyses/source_code.R')
 get.jheem.root.directory()
 library(ggplot2)

@@ -201,6 +201,7 @@ shield.test.stage("has.standalone", {
 
 shield.test.stage("has.commoncode", {
     source("commoncode/cache_manager.R")
+    source("commoncode/declared_data_managers.R")
     clear.all.managers()
     source("commoncode/target_populations.R")
     source("commoncode/age_mappings.R")

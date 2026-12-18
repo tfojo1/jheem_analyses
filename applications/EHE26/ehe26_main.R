@@ -2,6 +2,7 @@
 # Working directory is assumed to be jheem_analyses/
 
 # 1. LOAD THE EHE MODEL ----
+HIV.DATA.MANAGERS.CSV = '../jheem_analyses/applications/EHE26/data_managers.csv' # EHE26's data releases
 source('../jheem_analyses/applications/EHE/ehe_specification.R')
 source('../jheem_analyses/commoncode/locations_of_interest.R')
 get.jheem.root.directory()
