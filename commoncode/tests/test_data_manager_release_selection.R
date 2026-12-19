@@ -531,4 +531,57 @@ if (identical(tolower(Sys.getenv("RUN_DATA_MANAGER_RELEASE_INTEGRATION")), "true
     stopifnot(is(offline.manager, "jheem.data.manager"))
 }
 
+## The latest lock is held while latest is resolved, downloaded, verified and recorded,
+## and released before the manager itself is loaded: another session (a separate R
+## process) can take it during the load, and the pointer and the copy are already written.
+local({
+    names <- c("JHEEM.CACHE.DIR", "get.github.release.by.tag", "download.github.release.asset",
+               "load.data.manager")
+    had <- vapply(names, exists, logical(1), envir = test.environment, inherits = FALSE)
+    saved <- mget(names[had], envir = test.environment)
+    on.exit({
+        rm(list = names[!had], envir = test.environment)
+        list2env(saved, envir = test.environment)
+    })
+    cache <- tempfile("latest-lock-cache-")
+    dir.create(cache)
+    test.environment$JHEEM.CACHE.DIR <- cache
+    test.environment$get.github.release.by.tag <- function(repo, tag, error.prefix) {
+        if (identical(tag, "manager-latest")) alias.release else version.release
+    }
+    test.environment$download.github.release.asset <- function(resolution, destination, error.prefix) {
+        stopifnot(file.copy(fixture.file, destination, overwrite = TRUE))
+        invisible(destination)
+    }
+    lock.path <- file.path(cache, "fixture.rdata.latest.lock")
+    lock.free.elsewhere <- function() {
+        code <- sprintf("l <- filelock::lock(%s, timeout = 0); cat(!is.null(l))", deparse(lock.path))
+        identical(system2(file.path(R.home("bin"), "Rscript"), c("-e", shQuote(code)), stdout = TRUE), "TRUE")
+    }
+    seen <- list()
+    test.environment$load.data.manager <- function(file, set.as.default = FALSE, ...) {
+        seen$lock.free <<- lock.free.elsewhere()
+        seen$pointer <<- file.exists(file.path(cache, "data-managers", "fixture.rdata", "current.json"))
+        seen$copy <<- file.exists(file.path(cache, "fixture.rdata"))
+        list(path = file)
+    }
+    invisible(capture.output(test.environment$load.data.manager.from.github(
+        "fixture.rdata", source.configuration, FALSE, FALSE, "test: ")))
+    stopifnot(isTRUE(seen$lock.free), isTRUE(seen$pointer), isTRUE(seen$copy))
+    # While the latest is being resolved, the lock is held: a resolution that looks for it
+    # from another session finds it taken.
+    test.environment$get.github.release.by.tag <- function(repo, tag, error.prefix) {
+        if (identical(tag, "manager-latest")) seen$during.resolution <<- lock.free.elsewhere()
+        if (identical(tag, "manager-latest")) alias.release else version.release
+    }
+    invisible(capture.output(test.environment$load.data.manager.from.github(
+        "fixture.rdata", source.configuration, FALSE, FALSE, "test: ")))
+    stopifnot(identical(seen$during.resolution, FALSE), isTRUE(seen$lock.free))
+    # A failed load still leaves the lock free.
+    test.environment$load.data.manager <- function(...) stop("load failed")
+    assert.error(test.environment$load.data.manager.from.github(
+        "fixture.rdata", source.configuration, FALSE, FALSE, "test: "), "load failed")
+    stopifnot(lock.free.elsewhere())
+})
+
 cat("data-manager release selection tests passed\n")
