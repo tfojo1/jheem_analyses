@@ -585,14 +585,22 @@ load.verified.data.manager <- function(path, set.as.default, resolution) {
 # A small pointer records the last verified version for offline use, and the
 # legacy cached/<file> copy is kept in sync for scripts that load it directly.
 load.data.manager.from.github <- function(file, gh.source, set.as.default, offline, error.prefix) {
-    # Keep alias resolution, the current pointer, and its compatibility copy
-    # ordered across concurrent online callers. Offline reads never write.
+    # Keep alias resolution, the verified download, the current pointer, and its
+    # compatibility copy ordered across concurrent online callers. The lock is
+    # released before the manager is loaded: loading reads only this call's
+    # verified, version-scoped file, so other sessions need not wait for it.
+    # Offline reads never write.
+    lock <- NULL
+    release.lock <- function() {
+        if (!is.null(lock)) filelock::unlock(lock)
+        lock <<- NULL
+    }
+    on.exit(release.lock(), add = TRUE)
     if (!offline) {
         manager <- validate.github.release.component(file, "manager name", error.prefix)
         lock <- filelock::lock(file.path(JHEEM.CACHE.DIR, paste0(manager, ".latest.lock")),
                                timeout = 300000)
         if (is.null(lock)) stop(paste0(error.prefix, "Could not lock latest-manager resolution"))
-        on.exit(filelock::unlock(lock), add = TRUE)
     }
     resolution <- NULL
     if (!offline) {
@@ -627,6 +635,7 @@ load.data.manager.from.github <- function(file, gh.source, set.as.default, offli
         sync.legacy.cache.copy(file, local.path, resolution, error.prefix)
         write.current.github.release(resolution, error.prefix)
     }
+    release.lock()
     data.manager <- load.verified.data.manager(local.path, set.as.default, resolution)
     resolution$local_path <- normalizePath(local.path, mustWork = TRUE)
     attr(data.manager, "jheem.manager.resolution") <- resolution
