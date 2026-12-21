@@ -183,6 +183,14 @@ helpers$set.data.release.resolver <- function(resolver) calls <<- c(calls, if (i
 stopifnot(identical(helpers$shield.bind.data.managers("C", "S"), TRUE),
           identical(calls, c("bind census C syphilis S",                          # the binding before the aliases
                              "alias CENSUS.MANAGER census", "alias SURVEILLANCE.MANAGER syphilis", "resolver")))
+# The release resolver, with the loader's own functions for where a release lives
+cache.code <- parse(file.path(analyses.path, "commoncode/cache_manager.R"), keep.source = FALSE)
+for (e in cache.code) {
+    if (is.call(e) && length(e) == 3L && as.character(e[[1L]]) %in% c("<-", "=") &&
+        as.character(e[[2L]])[1L] %in% c("get.github.release.source.for.tag", "github.release.source.for.tag",
+                                         "is.mutable.github.release.tag", "validate.github.release.component"))
+        eval(e, helpers)
+}
 helpers$get.github.release.source <- function(file) if (file == "syphilis.manager.rdata") list(repo = "tfojo1/jheem_analyses")
 helpers$load.data.manager.from.cache <- function(file, set.as.default, release.tag) paste(file, release.tag, set.as.default)
 identity <- list(file = "syphilis.manager.rdata", release = "syphilis-manager-v2026.10.09",
@@ -195,4 +203,23 @@ expect.error(helpers$shield.load.data.manager.release(modifyList(identity, list(
              "the record has no release")
 expect.error(helpers$shield.load.data.manager.release(modifyList(identity, list(file = "other.rdata"))),
              "only releases of a GitHub-backed manager")
+# A manager that moved repository: a release recorded from the old one is loaded when
+# data_manager_sources.json lists it there (legacy_releases); any other repository is
+# still refused.
+helpers$get.github.release.source <- function(file) if (file == "census.manager.rdata")
+    list(repo = "CIPHER-Epi/jheem-data", latest_tag = "census-manager-latest",
+         legacy_releases = list(repo = "tfojo1/jheem_analyses", tags = list("census-manager-v2026.11.05")))
+moved <- list(file = "census.manager.rdata", release = "census-manager-v2026.11.05", repository = "tfojo1/jheem_analyses")
+stopifnot(identical(helpers$shield.load.data.manager.release(moved),
+                    "census.manager.rdata census-manager-v2026.11.05 FALSE"),
+          identical(helpers$shield.load.data.manager.release(
+                        modifyList(moved, list(release = "census-manager-v2027.01.05", repository = "CIPHER-Epi/jheem-data"))),
+                    "census.manager.rdata census-manager-v2027.01.05 FALSE"))
+expect.error(helpers$shield.load.data.manager.release(modifyList(moved, list(repository = "someone/else"))),
+             "only releases of tfojo1/jheem_analyses")
+expect.error(helpers$shield.load.data.manager.release(modifyList(moved, list(repository = "CIPHER-Epi/jheem-data"))),
+             "only releases of tfojo1/jheem_analyses")
+expect.error(helpers$shield.load.data.manager.release(
+                 modifyList(moved, list(release = "census-manager-v2027.01.05"))),
+             "only releases of CIPHER-Epi/jheem-data")
 cat("SHIELD manager selection tests passed\n")

@@ -50,8 +50,12 @@ shield.bind.data.managers <- function(census, syphilis, envir = parent.frame()) 
 
 # The release resolver for rebuild.data.binding(): loads a recorded release
 # through the verified loader. jheem2 then checks it against the recorded digests.
+# The record's repository must be the one data_manager_sources.json gives for that
+# release, so releases that stayed on a manager's old repository can still be loaded.
 shield.load.data.manager.release <- function(identity) {
     source <- get.github.release.source(identity$file)
+    if (!is.null(source) && !is.na(identity$release))
+        source <- get.github.release.source.for.tag(identity$file, identity$release)
     if (is.null(source) || is.na(identity$release) ||
         !identical(identity$repository, source$repo)) {
         stop("Cannot load the data manager '", identity$file, "': only releases of ",
