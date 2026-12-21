@@ -58,7 +58,8 @@ run.block <- function(releases, in.memory = list(), named = NULL, write.named = 
     env$get.data.manager.provenance <- function(manager) manager
     env$load.data.manager.from.cache <- function(file, set.as.default, offline = FALSE, release.tag = NULL) {
         loads <<- c(loads, paste(file, set.as.default, if (is.null(release.tag)) "latest" else release.tag)); list(release = "loaded") }
-    for (name in names(in.memory)) env[[name]] <- list(release = in.memory[[name]], modified = FALSE)
+    for (name in names(in.memory))
+        env[[name]] <- if (is.list(in.memory[[name]])) in.memory[[name]] else list(release = in.memory[[name]], modified = FALSE)
     old <- setwd(here); on.exit(setwd(old))
     withCallingHandlers(utils::capture.output(for (e in block) eval(e, env)),
                         warning = function(w) { warned <<- c(warned, conditionMessage(w)); invokeRestart("muffleWarning") })
@@ -83,4 +84,17 @@ stopifnot(!length(again$loads), !length(again$warned), !length(same$loads), !len
           length(other$warned) == 1L,
           grepl("SURVEILLANCE.MANAGER is already loaded from hiv-surveillance-manager-v2026.11.12, not the declared hiv-surveillance-manager-v2026.12.02",
                 other$warned, fixed = TRUE))
+# On latest, another model's manager under the same variable (SHIELD's syphilis manager) warns; the
+# same manager's file doesn't, and neither does one with no recorded file
+manager <- function(release, file) list(release = release, file = file, modified = FALSE)
+crossed <- run.block(latest, list(SURVEILLANCE.MANAGER = manager("syphilis-manager-v2026.12.04", "syphilis.manager.rdata"),
+                                  CENSUS.MANAGER = manager("census-manager-v2026.11.05", "census.manager.rdata")))
+own <- run.block(latest, list(SURVEILLANCE.MANAGER = manager("hiv-surveillance-manager-v2026.12.02", "surveillance.manager.rdata"),
+                              CENSUS.MANAGER = manager("census-manager-v2026.11.05", "census.manager.rdata")))
+stopifnot(!length(crossed$loads), length(crossed$warned) == 1L,
+          grepl("SURVEILLANCE.MANAGER is already loaded from syphilis-manager-v2026.12.04 (syphilis.manager.rdata), not surveillance.manager.rdata",
+                crossed$warned, fixed = TRUE),
+          !length(own$loads), !length(own$warned))
+# Without a file, latest is not checked, as before
+stopifnot(is.null(check.loaded.data.manager(manager("x", "syphilis.manager.rdata"), "SURVEILLANCE.MANAGER", NULL)))
 cat("declared data manager tests passed\n")

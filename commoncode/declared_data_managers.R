@@ -39,11 +39,22 @@ declared.data.managers <- function(path, files, latest.aliases = FALSE) {
 }
 
 # A manager already in memory is reused. Warn when it is not the declared release, or its
-# contents changed after loading.
-check.loaded.data.manager <- function(manager, variable, declared) {
-    if (is.null(declared)) return(invisible(NULL))
+# contents changed after loading. file: the manager's file, as in the csv. With it, a model on
+# latest is also warned when the manager in memory comes from another file: SHIELD and the HIV
+# models both keep their surveillance manager in SURVEILLANCE.MANAGER.
+check.loaded.data.manager <- function(manager, variable, declared, file = NULL) {
+    if (is.null(declared) && is.null(file)) return(invisible(NULL))
     provenance <- if (exists("get.data.manager.provenance", mode = "function")) {
         get.data.manager.provenance(manager)
+    }
+    if (is.null(declared)) {
+        if (!is.null(provenance$file) && !identical(provenance$file, file)) {
+            loaded <- if (is.null(provenance$release)) provenance$file
+                      else paste0(provenance$release, " (", provenance$file, ")")
+            warning(variable, " is already loaded from ", loaded, ", not ", file, "; to load ", file,
+                    ", rm(", variable, ") and source again", call. = FALSE)
+        }
+        return(invisible(NULL))
     }
     if (identical(provenance$release, declared) && identical(provenance$modified, FALSE)) {
         return(invisible(NULL))

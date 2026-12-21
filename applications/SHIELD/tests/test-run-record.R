@@ -100,7 +100,7 @@ if (requireNamespace("MASS", quietly = TRUE)) {
 
 managers <- record$`data manager`
 rownames(managers) <- managers$name
-stopifnot(managers["census", "declared"] == "unpinned",
+stopifnot(managers["census", "declared"] == "latest",
           managers["census", "loaded"] == "release",
           managers["census", "release"] == "census-manager-v2026.11.05",
           managers["census", "sha256"] == strrep("e", 64),
