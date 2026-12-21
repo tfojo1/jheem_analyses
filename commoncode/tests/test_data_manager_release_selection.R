@@ -85,6 +85,12 @@ local({
             path = destination)
     stopifnot(length(requests) == 2L,
               !has.auth(requests[[2]]))
+    # So do the releases in CIPHER-Epi/jheem-data, where the managers move.
+    for (url in c("https://api.github.com/repos/CIPHER-Epi/jheem-data/releases/tags/full-census-manager-latest",
+                  "https://github.com/CIPHER-Epi/jheem-data/releases/download/v1/full.census.manager.rdata")) {
+        perform(url, path = destination)
+        stopifnot(length(requests) == 2L, !has.auth(requests[[2]]), length(messages) == 1L)
+    }
 
     assert.error(perform(statuses = c(401L, 401L)), "401")
     stopifnot(length(requests) == 2L)
@@ -94,6 +100,9 @@ local({
     }
     for (url in c("https://api.github.com/repos/example/private/releases/tags/v1",
                   "https://api.github.com/repos/tfojo1/jheem_analyses-other/releases/tags/v1",
+                  "https://api.github.com/repos/CIPHER-Epi/jheem-data-other/releases/tags/v1",
+                  "https://api.github.com/repos/CIPHER-Epi/jheem_analyses/releases/tags/v1",
+                  "https://api.github.com/repos/CIPHER-Epi/jheem-dataXreleases/tags/v1",
                   "https://api.github.com/user")) {
         assert.error(perform(url, statuses = 401L), "401")
         stopifnot(length(requests) == 1L)
@@ -582,6 +591,41 @@ local({
     assert.error(test.environment$load.data.manager.from.github(
         "fixture.rdata", source.configuration, FALSE, FALSE, "test: "), "load failed")
     stopifnot(lock.free.elsewhere())
+})
+
+# Releases that stay on their original repository after a manager moves (legacy_releases):
+# each listed tag is read only there, under its own file name; everything else only on the
+# manager's repository. Looked up on a made-up pair of hosts.
+local({
+    moved <- list(source = "github-release", repo = "new/home", latest_tag = "full-x-latest", asset = "full.x.rdata",
+                  legacy_releases = list(repo = "old/home", asset = "x.rdata", tags = list("x-v1", "x-v2")))
+    digest.of <- function(letter) paste0("sha256:", strrep(letter, 64))
+    hosts <- list("old/home x-v1" = list("x.rdata", "a"), "new/home x-v1" = list("x.rdata", "b"),
+                  "new/home full-x-v3" = list("full.x.rdata", "c"), "old/home x-v9" = list("x.rdata", "d"))
+    real.lookup <- test.environment$get.github.release.by.tag
+    on.exit(assign("get.github.release.by.tag", real.lookup, envir = test.environment))
+    assign("get.github.release.by.tag", function(repo, tag, error.prefix) {
+        if (identical(c(repo, tag), c("new/home", "full-x-latest"))) return(list(body = "**Promoted from:** `full-x-v3`"))
+        found <- hosts[[paste(repo, tag)]]
+        if (is.null(found)) stop("not found: ", tag, " on ", repo)
+        list(assets = list(list(name = found[[1]], digest = digest.of(found[[2]]))))
+    }, envir = test.environment)
+    read <- function(tag, source = moved) {
+        r <- test.environment$resolve.github.release.asset("x.rdata", source, tag, "")
+        paste(r$repository, r$resolved_tag, r$asset, substr(r$sha256, 1, 1))
+    }
+    stopifnot(identical(read("x-v1"), "old/home x-v1 x.rdata a"),                 # never the new repository's copy
+              identical(read("full-x-latest"), "new/home full-x-v3 full.x.rdata c"))
+    assert.error(read("x-v2"), "not found: x-v2 on old/home")                     # listed but missing: no fallback
+    assert.error(read("x-v9"), "not found: x-v9 on new/home")                     # on the old repository, not listed
+    with.legacy <- function(repo = "old/home", tags = list("x-v1")) {
+        moved$legacy_releases <- list(repo = repo, asset = "x.rdata", tags = tags)
+        moved
+    }
+    stopifnot(identical(read("x-v1", with.legacy()), "old/home x-v1 x.rdata a"))
+    for (bad in list(with.legacy(repo = "new/home"), with.legacy(tags = list("full-x-latest")),
+                     with.legacy(tags = list("x-v1", "x-v1")), with.legacy(tags = list())))
+        assert.error(read("x-v1", bad), "Invalid 'legacy_releases'")
 })
 
 cat("data-manager release selection tests passed\n")
