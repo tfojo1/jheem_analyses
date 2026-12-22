@@ -18,9 +18,9 @@ on:
         default: 'data-raw-latest'
         type: string
       census_release_tag:
-        description: 'Release tag for the census manager'
+        description: 'Full census release in CIPHER-Epi/jheem-data (full-census-manager-latest, or a dated full-census-manager-vYYYY.MM.DD)'
         required: true
-        default: 'census-manager-latest'
+        default: 'full-census-manager-latest'
         type: string
       jheem2_ref:
         description: 'jheem2 branch, tag, or commit to use'
@@ -45,4 +45,4 @@ jobs:
       baseline_release_tag: hiv-surveillance-manager-latest
       jheem2_ref: ${{ inputs.jheem2_ref || 'dev' }}
       raw_data_release_tag: ${{ inputs.raw_data_release_tag || 'data-raw-latest' }}
-      census_release_tag: ${{ inputs.census_release_tag || 'census-manager-latest' }}
+      census_release_tag: ${{ inputs.census_release_tag || 'full-census-manager-latest' }}

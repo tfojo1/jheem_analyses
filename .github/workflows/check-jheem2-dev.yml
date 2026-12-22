@@ -79,5 +79,5 @@ jobs:
       baseline_release_tag: hiv-surveillance-manager-latest
       jheem2_ref: ${{ needs.decide.outputs.commit }}
       raw_data_release_tag: data-raw-latest
-      census_release_tag: census-manager-latest
+      census_release_tag: full-census-manager-latest
       publish: false
