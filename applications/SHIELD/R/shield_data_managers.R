@@ -53,9 +53,10 @@ shield.bind.data.managers <- function(census, syphilis, envir = parent.frame()) 
 # The record's repository must be the one data_manager_sources.json gives for that
 # release, so releases that stayed on a manager's old repository can still be loaded.
 shield.load.data.manager.release <- function(identity) {
-    source <- get.github.release.source(identity$file)
+    file <- shield.recorded.manager.file(identity)
+    source <- get.github.release.source(file)
     if (!is.null(source) && !is.na(identity$release))
-        source <- get.github.release.source.for.tag(identity$file, identity$release)
+        source <- get.github.release.source.for.tag(file, identity$release)
     if (is.null(source) || is.na(identity$release) ||
         !identical(identity$repository, source$repo)) {
         stop("Cannot load the data manager '", identity$file, "': only releases of ",
@@ -64,6 +65,21 @@ shield.load.data.manager.release <- function(identity) {
              if (is.na(identity$release)) "no release" else
                  paste0(identity$release, " from ", identity$repository), call. = FALSE)
     }
-    load.data.manager.from.cache(identity$file, set.as.default = FALSE,
+    load.data.manager.from.cache(file, set.as.default = FALSE,
                                  release.tag = identity$release)
+}
+
+# A record names a manager by the file it was loaded from, the release's asset: a Full
+# Census Manager release is full.census.manager.rdata, though SHIELD loads it as
+# census.manager.rdata. Map it back to the SHIELD manager whose release has that asset,
+# so a rebuild loads it under the same name, and finds the same cached release, as the
+# original run.
+shield.recorded.manager.file <- function(identity) {
+    if (is.na(identity$release) || identity$file %in% SHIELD.DATA.MANAGER.FILES) return(identity$file)
+    for (file in SHIELD.DATA.MANAGER.FILES) {
+        source <- get.github.release.source.for.tag(file, identity$release)
+        asset <- if (is.null(source$asset)) file else source$asset
+        if (!is.null(source) && identical(asset, identity$file)) return(file)
+    }
+    identity$file
 }

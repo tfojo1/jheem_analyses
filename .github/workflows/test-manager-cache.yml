@@ -18,6 +18,8 @@ on:
       - 'applications/SHIELD/shield_calib_setup_and_run_modular.R'
       - 'applications/SHIELD/R/shield_run_record.R'
       - 'applications/SHIELD/tests/test-run-record.R'
+      - 'applications/SHIELD/R/shield_recorded_runtime.R'
+      - 'applications/SHIELD/tests/test-recorded-census.R'
       - '.github/workflows/test-manager-cache.yml'
   pull_request:
     paths:
@@ -35,6 +37,8 @@ on:
       - 'applications/SHIELD/shield_calib_setup_and_run_modular.R'
       - 'applications/SHIELD/R/shield_run_record.R'
       - 'applications/SHIELD/tests/test-run-record.R'
+      - 'applications/SHIELD/R/shield_recorded_runtime.R'
+      - 'applications/SHIELD/tests/test-recorded-census.R'
       - '.github/workflows/test-manager-cache.yml'
   workflow_dispatch:
 
@@ -65,3 +69,5 @@ jobs:
         run: Rscript applications/SHIELD/tests/test-manager-selection.R
       - name: Check SHIELD run records
         run: Rscript applications/SHIELD/tests/test-run-record.R
+      - name: Check a recorded SHIELD run's census, from preflight to rebuild
+        run: Rscript applications/SHIELD/tests/test-recorded-census.R
