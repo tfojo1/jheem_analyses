@@ -1,9 +1,23 @@
 {
     "census.manager.rdata": {
         "source": "github-release",
-        "repo": "tfojo1/jheem_analyses",
-        "latest_tag": "census-manager-latest",
-        "asset": "census.manager.rdata"
+        "repo": "CIPHER-Epi/jheem-data",
+        "latest_tag": "full-census-manager-latest",
+        "asset": "full.census.manager.rdata",
+        "legacy_releases": {
+            "repo": "tfojo1/jheem_analyses",
+            "asset": "census.manager.rdata",
+            "tags": [
+                "census-manager-onedrive-v2026.10.26",
+                "census-manager-onedrive-v2026.10.28",
+                "census-manager-v2025.04.23",
+                "census-manager-v2026.10.08",
+                "census-manager-v2026.10.25",
+                "census-manager-v2026.10.28",
+                "census-manager-v2026.11.04",
+                "census-manager-v2026.11.05"
+            ]
+        }
     },
     "full.census.manager.rdata": {
         "source": "github-release",

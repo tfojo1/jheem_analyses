@@ -18,8 +18,9 @@ Sys.setenv(SHIELD_RECORDED_RUN = "true",
 source("commoncode/cache_manager.R")
 
 census.source <- get.github.release.source("census.manager.rdata")
-stopifnot(identical(census.source$asset, "census.manager.rdata"),
-          identical(census.source$latest_tag, "census-manager-latest"))
+stopifnot(identical(census.source$repo, "CIPHER-Epi/jheem-data"),
+          identical(census.source$asset, "full.census.manager.rdata"),
+          identical(census.source$latest_tag, "full-census-manager-latest"))
 Sys.setenv(SHIELD_RECORDED_RUN = "false")
 stopifnot(identical(get.github.release.source("census.manager.rdata"), census.source))
 Sys.setenv(SHIELD_RECORDED_RUN = "true")

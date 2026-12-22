@@ -1,5 +1,10 @@
 # Census manager build
 
+> **Since 2026-12-22 the census is built, checked and promoted in
+> [CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), and its scripts are edited
+> there.** This copy stays until the analysis code moves; its build and promote workflows here
+> are turned off.
+
 The census manager is built from three sections, each saved by its processing script
 in `census.processing.for.merging/`:
 

@@ -14,9 +14,9 @@ same NAS folder (`data_managers/data.manager.merge/`) but take only their own fi
 | | Syphilis manager | HIV surveillance manager | Census manager |
 |---|---|---|---|
 | Section files | `syphilis.manager_section1–4.rdata` | `surveillance.manager_section1–5.rdata` | `census.manager_section1–3.rdata` |
-| Upload | `scripts/upload_sections.R` | `scripts/upload_hiv_sections.R` | `scripts/upload_census_sections.R` |
-| Build workflow | Build Syphilis Manager | Build HIV Surveillance Manager | Build Census Manager |
-| Promote workflow | Promote Syphilis Manager | Promote HIV Surveillance Manager | Promote Census Manager |
+| Upload | `scripts/upload_sections.R` | `scripts/upload_hiv_sections.R` | in CIPHER-Epi/jheem-data |
+| Build workflow | Build Syphilis Manager | Build HIV Surveillance Manager | in CIPHER-Epi/jheem-data |
+| Promote workflow | Promote Syphilis Manager | Promote HIV Surveillance Manager | in CIPHER-Epi/jheem-data |
 | Steps | [Syphilis manager](#syphilis-manager) | [HIV surveillance manager](#hiv-surveillance-manager) | [Census manager](#census-manager) |
 
 Build Census Manager and Build HIV Surveillance Manager run the shared **Manager Build**
@@ -128,8 +128,8 @@ so there's no need to run `hiv.surveillance.manager.merge.R` locally.
    ```
 
    The inputs work like the syphilis build: sections (default `hiv-sections-latest`),
-   raw data (`data-raw-latest`), the census (`census-manager-latest`, the promoted
-   census), and the jheem2 ref (`dev`). Change any of them to build from a specific
+   raw data (`data-raw-latest`), the census (`full-census-manager-latest`, the promoted
+   full census in CIPHER-Epi/jheem-data), and the jheem2 ref (`dev`). Change any of them to build from a specific
    release or branch. Whatever you choose, the release notes record the exact
    version and SHA-256 of every input.
 
@@ -190,70 +190,17 @@ More detail on the HIV checks: `data_processing/hiv.surveillance.manager/README.
 
 ## Census Manager
 
-The census manager uses the same steps, with its own script and workflows. The
-merge runs in CI, so there's no need to run `census.manager.merge.R` locally.
+**Since 2026-12-22 the census is built and promoted in
+[CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), not here.** Its Build
+Census Manager and Promote Census Manager workflows here are turned off. How to upload,
+build, check and promote: [jheem-data's README](https://github.com/CIPHER-Epi/jheem-data#readme).
 
-1. **Rebuild sections locally** with
-   `data_processing/census.manager/census.processing.for.merging/section.1.processing.R`
-   through `section.3.processing.R`. They save to
-   `Q:/data_managers/data.manager.merge/census.manager_section1.rdata` through `_section3.rdata`.
-2. **Upload them:**
-
-   ```bash
-   Rscript scripts/upload_census_sections.R Q:                       # Windows
-   Rscript scripts/upload_census_sections.R /mnt/jheem_nas_share     # Linux (shield1)
-   Rscript scripts/upload_census_sections.R /Volumes/jheem$          # macOS
-   ```
-
-   This uploads the three section files as a dated release (e.g. `census-sections-v2026.10.23`)
-   and points `census-sections-latest` at it. Add `--dry-run` to check the files first.
-
-3. **Build:** go to **Actions > Build Census Manager > Run workflow**, or:
-
-   ```bash
-   gh workflow run "Build Census Manager" --repo tfojo1/jheem_analyses
-   ```
-
-   The inputs are the sections (default `census-sections-latest`), the census to compare
-   against (default `census-manager-latest`, the promoted one), and the jheem2 ref (`dev`).
-   A successful build publishes a release like `census-manager-v2026.10.23`. Its notes show:
-
-   - **Structural changes** compared with the promoted census: every removed or added
-     outcome, source, ontology, stratification, or dimension value.
-   - **Value changes**: each array whose values changed, with the number of changed cells.
-   - **SHIELD check**: whether the SHIELD model still starts with this census (its
-     specification compiles and a Baltimore engine builds), using the syphilis release in
-     `applications/SHIELD/data_managers.csv`. The same check runs on the promoted census
-     as a control.
-   - **Data quality report**: the same missing-value and dimension checks as the other
-     builds. Accepted issues can be listed in `data_processing/census.manager/known_issues.json`.
-
-   If the build removes something the promoted census has, or SHIELD doesn't start with it,
-   the release is marked **Needs review** and listed as a pre-release. Runs from branches
-   other than `master` check everything but don't publish.
-
-4. **Promote:** after reviewing the notes,
-
-   ```bash
-   gh workflow run "Promote Census Manager" \
-     --repo tfojo1/jheem_analyses \
-     -f release_tag=census-manager-v2026.10.23
-   ```
-
-   This copies the build to `census-manager-latest`. For a **Needs review** build, tick the
-   review box (or add `-f reviewed_changes=true`) once you've confirmed the changes are intended.
-   Leave out `release_tag` to promote the newest build; the run's title and summary name the
-   release it promoted.
-
-**Promoting publishes the census.** Every census load that names no release gets the promoted
-census, `census-manager-latest`, verified against its SHA-256: ordinary sessions through
-`load.data.manager.from.cache("census.manager.rdata")`, and SHIELD when its line in
-`applications/SHIELD/data_managers.csv` says `unpinned`. The HIV build takes census from a census
-release too (default `census-manager-latest`). There is no OneDrive copy, cached-metadata entry, or
-dependency-bundle copy to update. SHIELD's line can instead name a dated release; to move SHIELD to a
-new census then, change the line to the new dated release.
-
-More detail on the census build: `data_processing/census.manager/README.md`.
+What changed for loads: `load.data.manager.from.cache("census.manager.rdata")` follows
+`full-census-manager-latest` in jheem-data (`commoncode/data_manager_sources.json`). The first
+census promoted there, `full-census-manager-v2026.12.21`, has the same data as
+`census-manager-v2026.11.05`. Dated census releases published here (listed under
+`legacy_releases` in that file) stay here and still load by tag. The HIV build reads its census
+from jheem-data too.
 
 ## Copies of OneDrive Managers
 
