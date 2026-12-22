@@ -38,6 +38,31 @@ declared.data.managers <- function(path, files, latest.aliases = FALSE) {
     declared[names(files)]
 }
 
+# The HIV models' data_managers.csv: the one HIV.DATA.MANAGERS.CSV names, otherwise EHE's.
+hiv.data.managers.csv <- function(envir = parent.frame()) {
+    if (!exists("HIV.DATA.MANAGERS.CSV", envir = envir)) {
+        return("../jheem_analyses/applications/EHE/data_managers.csv")
+    }
+    csv <- get("HIV.DATA.MANAGERS.CSV", envir = envir)
+    if (!file.exists(csv)) stop("Cannot find '", csv, "', which HIV.DATA.MANAGERS.CSV names", call. = FALSE)
+    csv
+}
+
+# Sources file (the EHE specification, or source_code.R) with HIV.DATA.MANAGERS.CSV set to an
+# analysis's own csv, then puts back what was there before, whether the source returns or fails.
+# The choice applies to this load only: a later EHE load in the same session reads EHE's csv.
+source.with.data.managers.csv <- function(csv, file, envir = globalenv()) {
+    had <- exists("HIV.DATA.MANAGERS.CSV", envir = envir, inherits = FALSE)
+    old <- if (had) get("HIV.DATA.MANAGERS.CSV", envir = envir, inherits = FALSE)
+    on.exit({
+        if (had) assign("HIV.DATA.MANAGERS.CSV", old, envir = envir)
+        else if (exists("HIV.DATA.MANAGERS.CSV", envir = envir, inherits = FALSE))
+            rm("HIV.DATA.MANAGERS.CSV", envir = envir)
+    }, add = TRUE)
+    assign("HIV.DATA.MANAGERS.CSV", csv, envir = envir)
+    invisible(source(file, local = envir))
+}
+
 # A manager already in memory is reused. Warn when it is not the declared release, or its
 # contents changed after loading. file: the manager's file, as in the csv. With it, a model on
 # latest is also warned when the manager in memory comes from another file: SHIELD and the HIV
