@@ -177,6 +177,11 @@ local({
         "census.manager.rdata", "census-manager-v2026.11.05")
     stopifnot(identical(old.census$repo, "tfojo1/jheem_analyses"),
               identical(old.census$asset, "census.manager.rdata"))
+    hiv <- test.environment$get.github.release.source("surveillance.manager.rdata")
+    stopifnot(identical(hiv$repo, "CIPHER-Epi/jheem-data"),
+              identical(hiv$latest_tag, "hiv-surveillance-manager-latest"),
+              identical(test.environment$get.github.release.source.for.tag(
+                  "surveillance.manager.rdata", "hiv-surveillance-manager-v2026.12.17")$repo, "tfojo1/jheem_analyses"))
     old.bundle <- test.environment$get.github.release.source.for.tag(
         "census.manager.rdata", "data-managers-v2026.08.26")
     stopifnot(identical(old.bundle$repo, "tfojo1/jheem_analyses"),
