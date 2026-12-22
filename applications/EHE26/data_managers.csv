@@ -1,5 +1,5 @@
-# Data managers EHE26 uses. Its scripts set HIV.DATA.MANAGERS.CSV to this file before loading
-# the EHE model, so EHE26 chooses its releases independently of EHE
+# Data managers EHE26 uses. Its scripts load the EHE model through
+# source.with.data.managers.csv() with this file, so EHE26 chooses its releases independently of EHE
 # (applications/EHE/data_managers.csv). "-latest" loads the promoted release, so a new one is
 # picked up when it's promoted. To keep the same data, name a dated release instead and
 # commit, for example hiv-surveillance-manager-v2026.12.17.

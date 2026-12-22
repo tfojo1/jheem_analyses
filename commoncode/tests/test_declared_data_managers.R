@@ -38,7 +38,7 @@ invisible(declared.data.managers("applications/EHE26/data_managers.csv", files, 
 expressions <- parse("source_code.R")
 text <- vapply(expressions, function(e) paste(deparse(e), collapse = " "), "")
 block <- expressions[grepl("declared_data_managers.R|HIV.DATA.MANAGERS", text)]
-stopifnot(length(block) == 6L)
+stopifnot(length(block) == 4L)
 # named: an analysis's own csv, set in HIV.DATA.MANAGERS.CSV; EHE's then names other releases, so
 # the loads show which file was read
 run.block <- function(releases, in.memory = list(), named = NULL, write.named = TRUE) {
@@ -53,8 +53,8 @@ run.block <- function(releases, in.memory = list(), named = NULL, write.named = 
         dir.create(file.path(here, dirname(named)), recursive = TRUE, showWarnings = FALSE)
         if (write.named) writeLines(c(header, hiv(releases[[1]]), census(releases[[2]])), file.path(here, named))
     }
-    env$source <- function(file) sys.source(file, envir = env)
-    env$exists <- function(x, ...) if (x %in% c("SURVEILLANCE.MANAGER", "CENSUS.MANAGER")) !is.null(env[[x]]) else base::exists(x, envir = env, ...)
+    env$source <- function(file, ...) sys.source(file, envir = env)
+    env$exists <- function(x, envir = env, ...) if (x %in% c("SURVEILLANCE.MANAGER", "CENSUS.MANAGER")) !is.null(env[[x]]) else base::exists(x, envir = envir, ...)
     env$get.data.manager.provenance <- function(manager) manager
     env$load.data.manager.from.cache <- function(file, set.as.default, offline = FALSE, release.tag = NULL) {
         loads <<- c(loads, paste(file, set.as.default, if (is.null(release.tag)) "latest" else release.tag)); list(release = "loaded") }
@@ -97,4 +97,65 @@ stopifnot(!length(crossed$loads), length(crossed$warned) == 1L,
           !length(own$loads), !length(own$warned))
 # Without a file, latest is not checked, as before
 stopifnot(is.null(check.loaded.data.manager(manager("x", "syphilis.manager.rdata"), "SURVEILLANCE.MANAGER", NULL)))
+# One session, both orders: EHE26 loads the model through source.with.data.managers.csv() with its
+# own pins, EHE without it, and the managers are removed in between, as a user would. Each load
+# reads its own csv, and nothing is left set afterwards, even when a load fails.
+session <- function(order) {
+    root <- tempfile("root"); here <- file.path(root, "jheem_analyses")
+    for (d in c("applications/EHE", "applications/EHE26", "commoncode")) dir.create(file.path(here, d), recursive = TRUE)
+    file.copy("commoncode/declared_data_managers.R", file.path(here, "commoncode"))
+    writeLines(c(header, hiv("hiv-surveillance-manager-v2026.12.02"), census("census-manager-latest")),
+               file.path(here, "applications/EHE/data_managers.csv"))
+    writeLines(c(header, hiv("hiv-surveillance-manager-latest"), census("census-manager-v2026.11.05")),
+               file.path(here, "applications/EHE26/data_managers.csv"))
+    writeLines(vapply(block, function(e) paste(deparse(e), collapse = "\n"), ""), file.path(here, "spec.R"))
+    writeLines("stop('the specification failed')", file.path(here, "broken.R"))
+    env <- new.env(parent = globalenv()); loads <- character()
+    env$source <- function(file, ...) sys.source(file, envir = env)
+    env$exists <- function(x, envir = env, ...) if (x %in% c("SURVEILLANCE.MANAGER", "CENSUS.MANAGER")) !is.null(env[[x]]) else base::exists(x, envir = envir, ...)
+    env$load.data.manager.from.cache <- function(file, set.as.default, offline = FALSE, release.tag = NULL) {
+        loads <<- c(loads, paste(file, if (is.null(release.tag)) "latest" else release.tag)); list(release = "loaded") }
+    old <- setwd(here); on.exit(setwd(old))
+    sys.source("commoncode/declared_data_managers.R", envir = env)
+    steps <- list(
+        EHE26 = function() env$source.with.data.managers.csv("../jheem_analyses/applications/EHE26/data_managers.csv",
+                                                              "spec.R", envir = env),
+        EHE = function() env$source("spec.R"),
+        failed = function() tryCatch(env$source.with.data.managers.csv("../jheem_analyses/applications/EHE26/data_managers.csv",
+                                                                         "broken.R", envir = env), error = function(e) NULL))
+    for (step in order) {
+        capture.output(steps[[step]]())
+        env$SURVEILLANCE.MANAGER <- NULL; env$CENSUS.MANAGER <- NULL
+    }
+    list(loads = loads, left.set = base::exists("HIV.DATA.MANAGERS.CSV", envir = env, inherits = FALSE),
+         env = env)
+}
+ehe26.loads <- c("surveillance.manager.rdata latest", "census.manager.rdata census-manager-v2026.11.05")
+ehe.loads <- c("surveillance.manager.rdata hiv-surveillance-manager-v2026.12.02", "census.manager.rdata latest")
+first <- session(c("EHE26", "EHE")); second <- session(c("EHE", "EHE26")); broken <- session(c("failed", "EHE"))
+stopifnot(identical(first$loads, c(ehe26.loads, ehe.loads)), !first$left.set,
+          identical(second$loads, c(ehe.loads, ehe26.loads)), !second$left.set,
+          identical(broken$loads, ehe.loads), !broken$left.set)
+# A csv the user set themselves is put back afterwards
+kept <- session(character()); kept$env$HIV.DATA.MANAGERS.CSV <- "mine.csv"
+old <- setwd(tempdir()); writeLines("x <- 1", "plain.R")
+kept$env$source.with.data.managers.csv("other.csv", "plain.R", envir = kept$env); setwd(old)
+stopifnot(identical(kept$env$HIV.DATA.MANAGERS.CSV, "mine.csv"))
+
+# EHE26 step 1 loads the model, with EHE26's csv, only when there is something to extract;
+# no EHE26 script sets HIV.DATA.MANAGERS.CSV itself
+step1 <- parse("applications/EHE26/ehe26_jheem_baseline_trends_step1.R")
+conditional <- Filter(function(e) any(grepl("source.with.data.managers.csv", deparse(e), fixed = TRUE)), as.list(step1))
+stopifnot(length(conditional) == 1L, identical(conditional[[1L]][[1L]], as.name("if")))
+for (states in list(character(), "MD")) {
+    env <- new.env(); env$STATES.TO.RUN <- states; calls <- character()
+    env$source <- function(file, ...) calls <<- c(calls, paste("source", basename(file)))
+    env$source.with.data.managers.csv <- function(csv, file, ...) calls <<- c(calls, paste(basename(dirname(csv)), basename(file)))
+    eval(conditional[[1L]], env)
+    stopifnot(identical(calls, if (length(states)) c("source declared_data_managers.R", "EHE26 ehe_specification.R") else character()),
+              !base::exists("HIV.DATA.MANAGERS.CSV", envir = env, inherits = FALSE))
+}
+for (script in list.files("applications/EHE26", pattern = "[.]R$", full.names = TRUE))
+    stopifnot(!any(vapply(parse(script), function(e) is.call(e) && as.character(e[[1L]])[1L] %in% c("=", "<-") &&
+                                                       identical(e[[2L]], as.name("HIV.DATA.MANAGERS.CSV")), logical(1))))
 cat("declared data manager tests passed\n")
