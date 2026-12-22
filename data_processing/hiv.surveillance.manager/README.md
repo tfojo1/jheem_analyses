@@ -1,5 +1,10 @@
 # HIV surveillance-manager merge
 
+> **Since 2026-12-22 the HIV surveillance manager is built, checked and promoted in
+> [CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), and its scripts are edited
+> there.** This copy stays until the analysis code moves; its build and promote workflows here
+> are turned off.
+
 The section-to-final merge is
 `hiv.surveillance.processing.for.merging/hiv.surveillance.manager.merge.R`.
 Its default paths preserve the existing interactive workflow: load five sections

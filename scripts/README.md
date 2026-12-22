@@ -14,9 +14,9 @@ same NAS folder (`data_managers/data.manager.merge/`) but take only their own fi
 | | Syphilis manager | HIV surveillance manager | Census manager |
 |---|---|---|---|
 | Section files | `syphilis.manager_section1–4.rdata` | `surveillance.manager_section1–5.rdata` | `census.manager_section1–3.rdata` |
-| Upload | `scripts/upload_sections.R` | `scripts/upload_hiv_sections.R` | in CIPHER-Epi/jheem-data |
-| Build workflow | Build Syphilis Manager | Build HIV Surveillance Manager | in CIPHER-Epi/jheem-data |
-| Promote workflow | Promote Syphilis Manager | Promote HIV Surveillance Manager | in CIPHER-Epi/jheem-data |
+| Upload | `scripts/upload_sections.R` | in CIPHER-Epi/jheem-data | in CIPHER-Epi/jheem-data |
+| Build workflow | Build Syphilis Manager | in CIPHER-Epi/jheem-data | in CIPHER-Epi/jheem-data |
+| Promote workflow | Promote Syphilis Manager | in CIPHER-Epi/jheem-data | in CIPHER-Epi/jheem-data |
 | Steps | [Syphilis manager](#syphilis-manager) | [HIV surveillance manager](#hiv-surveillance-manager) | [Census manager](#census-manager) |
 
 Build Census Manager and Build HIV Surveillance Manager run the shared **Manager Build**
@@ -105,88 +105,25 @@ promote the newest build; the run's title and summary name the release it promot
 
 ## HIV Surveillance Manager
 
-The HIV surveillance manager uses the same steps, with its own script and
-workflows. The merge step (aggregation, outliers, Oakland additions) runs in CI,
-so there's no need to run `hiv.surveillance.manager.merge.R` locally.
+**Since 2026-12-22 the HIV surveillance manager is built and promoted in
+[CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), not here.** Its Build and
+Promote HIV Surveillance Manager workflows here are turned off. How to upload, build and
+promote: [jheem-data's operator guide](https://github.com/CIPHER-Epi/jheem-data/blob/main/scripts/README.md#hiv-surveillance-manager).
 
-1. **Rebuild sections locally** as usual (they save to `Q:/data_managers/data.manager.merge/`).
-2. **Upload them:**
+What changed for loads: `load.data.manager.from.cache("surveillance.manager.rdata")` follows
+`hiv-surveillance-manager-latest` in jheem-data (`commoncode/data_manager_sources.json`). The first
+HIV manager promoted there has the same data as `hiv-surveillance-manager-v2026.12.17`. Releases
+published here that hold the HIV manager (dated builds, the OneDrive snapshot, older dependency
+bundles; listed under `legacy_releases`) stay here and still load by tag.
 
-   ```bash
-   Rscript scripts/upload_hiv_sections.R Q:                       # Windows
-   Rscript scripts/upload_hiv_sections.R /mnt/jheem_nas_share     # Linux (shield1)
-   Rscript scripts/upload_hiv_sections.R /Volumes/jheem$          # macOS
-   ```
+**The shared copy for the syphilis scripts** now comes from jheem-data:
 
-   This uploads all 5 section files as a dated release (e.g. `hiv-sections-v2026.09.25`)
-   and points `hiv-sections-latest` at it. Add `--dry-run` to check the files first.
-
-3. **Build:** go to **Actions > Build HIV Surveillance Manager > Run workflow**, or:
-
-   ```bash
-   gh workflow run "Build HIV Surveillance Manager" --repo tfojo1/jheem_analyses
-   ```
-
-   The inputs work like the syphilis build: sections (default `hiv-sections-latest`),
-   raw data (`data-raw-latest`), the census (`full-census-manager-latest`, the promoted
-   full census in CIPHER-Epi/jheem-data), and the jheem2 ref (`dev`). Change any of them to build from a specific
-   release or branch. Whatever you choose, the release notes record the exact
-   version and SHA-256 of every input.
-
-   A successful build publishes a release like `hiv-surveillance-manager-v2026.09.25`.
-   Its notes compare the new manager with the current `latest`:
-
-   - **Structural changes**: every removed and added outcome, source, ontology,
-     stratification, or dimension value, listed by path.
-   - **Value changes**: a table of each array whose values changed, with the number
-     of changed cells and which locations, years, and strata changed.
-   - **Data quality report**: the same missing-value and dimension checks as the
-     syphilis build. Accepted issues can be listed in
-     `data_processing/hiv.surveillance.manager/known_issues.json` to hide them.
-   - Whether common queries (Ryan White, EHE, the syphilis adult-population import)
-     still work.
-
-   Expected changes, such as a fix you just made, show up in these lists. If the build *removes* something the current
-   manager has (an outcome, source, or stratification), the release is marked
-   **Needs review** and listed as a pre-release. The build fails only if the merge
-   itself errors or a common query stops working. Runs from branches other than
-   `master` check everything but don't publish.
-
-4. **Promote:** after reviewing the notes,
-
-   ```bash
-   gh workflow run "Promote HIV Surveillance Manager" \
-     --repo tfojo1/jheem_analyses \
-     -f release_tag=hiv-surveillance-manager-v2026.09.25
-   ```
-
-   This copies the build to `hiv-surveillance-manager-latest`. The next time anyone
-   sources `source_code.R`, their `SURVEILLANCE.MANAGER` updates automatically,
-   the same way the syphilis manager does. For a **Needs review** build, tick the
-   review box (or add `-f reviewed_removals=true`) once you've confirmed the
-   removals are intended. Leave out `release_tag` to promote the newest build; the
-   run's title and summary name the release it promoted.
-
-5. **Refresh the shared copy.** Syphilis section builds and the syphilis merge read
-   the HIV manager from `Q:/data_managers/`, and CI doesn't write there:
-
-   ```bash
-   gh release download hiv-surveillance-manager-latest --repo tfojo1/jheem_analyses \
-     --pattern surveillance.manager.rdata --dir Q:/data_managers --clobber
-   ```
-
-   If syphilis CI builds should use this version too, re-run `upload_manager_deps.R`.
-   `data_processing/QA/sync cached data manager.R` is no longer needed for HIV.
-
-To load a specific earlier version (for example, to roll back one analysis):
-
-```r
-SURVEILLANCE.MANAGER <- load.data.manager.from.cache(
-  "surveillance.manager.rdata", set.as.default = TRUE,
-  release.tag = "hiv-surveillance-manager-v2026.09.25")
+```bash
+gh release download hiv-surveillance-manager-latest --repo CIPHER-Epi/jheem-data \
+  --pattern surveillance.manager.rdata --dir Q:/data_managers --clobber
 ```
 
-More detail on the HIV checks: `data_processing/hiv.surveillance.manager/README.md`.
+If syphilis CI builds should use it too, re-run `upload_manager_deps.R` as before.
 
 ## Census Manager
 

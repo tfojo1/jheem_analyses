@@ -47,8 +47,45 @@
     },
     "surveillance.manager.rdata": {
         "source": "github-release",
-        "repo": "tfojo1/jheem_analyses",
+        "repo": "CIPHER-Epi/jheem-data",
         "latest_tag": "hiv-surveillance-manager-latest",
-        "asset": "surveillance.manager.rdata"
+        "asset": "surveillance.manager.rdata",
+        "legacy_releases": {
+            "repo": "tfojo1/jheem_analyses",
+            "asset": "surveillance.manager.rdata",
+            "tags": [
+                "data-managers-v2026.03.10",
+                "data-managers-v2026.03.13",
+                "data-managers-v2026.03.18",
+                "data-managers-v2026.03.26",
+                "data-managers-v2026.04.13",
+                "data-managers-v2026.04.20",
+                "data-managers-v2026.05.05",
+                "data-managers-v2026.06.24",
+                "data-managers-v2026.08.26",
+                "data-managers-v2026.10.21",
+                "data-managers-v2026.10.23",
+                "data-managers-v2026.10.28",
+                "data-managers-v2026.10.29",
+                "data-managers-v2026.10.30",
+                "data-managers-v2026.11.05",
+                "data-managers-v2026.11.09",
+                "data-managers-v2026.11.11",
+                "data-managers-v2026.12.02",
+                "data-managers-v2026.12.03",
+                "hiv-surveillance-baseline-2026.08.31",
+                "hiv-surveillance-baseline-2026.09.24",
+                "hiv-surveillance-candidate-2026.09.24-r35952637832",
+                "hiv-surveillance-manager-v2026.10.01",
+                "hiv-surveillance-manager-v2026.10.28",
+                "hiv-surveillance-manager-v2026.10.29",
+                "hiv-surveillance-manager-v2026.10.30",
+                "hiv-surveillance-manager-v2026.11.09",
+                "hiv-surveillance-manager-v2026.11.12",
+                "hiv-surveillance-manager-v2026.12.02",
+                "hiv-surveillance-manager-v2026.12.17",
+                "surveillance-manager-onedrive-v2026.09.24"
+            ]
+        }
     }
 }
