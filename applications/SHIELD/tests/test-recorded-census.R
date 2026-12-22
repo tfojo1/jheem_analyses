@@ -2,7 +2,8 @@
 # and with every network call forbidden: preflight accepts the release, the recorded run loads
 # it from the cache an ordinary run filled, and a rebuild from the run's record loads the same
 # cached release. Cases: an old census that stayed on its original repository, and a new Full
-# Census Manager release. (Old data-managers-v* bundles join once the registry lists them.)
+# Census Manager release, and an old data-managers-v* bundle that carried the census (the
+# registry lists each such bundle as staying on its original repository).
 # Run from the jheem_analyses repository root:
 # Rscript applications/SHIELD/tests/test-recorded-census.R
 test.root <- tempfile("shield-recorded-census-")
@@ -63,6 +64,8 @@ fill.cache <- function(tag, repository, asset, requested = tag) {
 
 cases <- list(
     list(tag = "census-manager-v2026.11.05", repository = "tfojo1/jheem_analyses",
+         asset = "census.manager.rdata"),
+    list(tag = "data-managers-v2026.08.26", repository = "tfojo1/jheem_analyses",
          asset = "census.manager.rdata"),
     list(tag = "full-census-manager-v2026.12.21", repository = "CIPHER-Epi/jheem-data",
          asset = "full.census.manager.rdata", requested = "full-census-manager-latest")
