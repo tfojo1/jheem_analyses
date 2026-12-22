@@ -159,8 +159,9 @@ test.environment$get.github.release.source <- original.get.source
 test.environment$load.data.manager.from.github <- original.load.latest
 test.environment$load.data.manager.from.github.release <- original.load.release
 
-## Census follows its promoted release, census-manager-latest, and never the
-## OneDrive path; a named release loads that release.
+## Census follows its promoted full release in CIPHER-Epi/jheem-data,
+## full-census-manager-latest, and never the OneDrive path; a named release loads that
+## release, and a dated census from before the move resolves on tfojo1/jheem_analyses.
 local({
     original.load.onedrive <- test.environment$load.data.manager.from.onedrive.cache
     on.exit({
@@ -169,8 +170,17 @@ local({
         test.environment$load.data.manager.from.onedrive.cache <- original.load.onedrive
     }, add = TRUE)
     census.source <- test.environment$get.github.release.source("census.manager.rdata")
-    stopifnot(identical(census.source$latest_tag, "census-manager-latest"),
-              identical(census.source$asset, "census.manager.rdata"))
+    stopifnot(identical(census.source$repo, "CIPHER-Epi/jheem-data"),
+              identical(census.source$latest_tag, "full-census-manager-latest"),
+              identical(census.source$asset, "full.census.manager.rdata"))
+    old.census <- test.environment$get.github.release.source.for.tag(
+        "census.manager.rdata", "census-manager-v2026.11.05")
+    stopifnot(identical(old.census$repo, "tfojo1/jheem_analyses"),
+              identical(old.census$asset, "census.manager.rdata"))
+    new.census <- test.environment$get.github.release.source.for.tag(
+        "census.manager.rdata", "full-census-manager-v2026.12.21")
+    stopifnot(identical(new.census$repo, "CIPHER-Epi/jheem-data"),
+              identical(new.census$asset, "full.census.manager.rdata"))
     test.environment$load.data.manager.from.github <- function(file, gh.source, ...) {
         list(route = "latest", latest.tag = gh.source$latest_tag)
     }
@@ -184,8 +194,8 @@ local({
         "census.manager.rdata", FALSE, TRUE, "census-manager-v2026.10.08")
     unpinned <- test.environment$load.data.manager.from.cache("census.manager.rdata", FALSE, TRUE)
     stopifnot(identical(pinned, list(route = "release", release.tag = "census-manager-v2026.10.08",
-                                     repo = "tfojo1/jheem_analyses")),
-              identical(unpinned, list(route = "latest", latest.tag = "census-manager-latest")))
+                                     repo = "CIPHER-Epi/jheem-data")),
+              identical(unpinned, list(route = "latest", latest.tag = "full-census-manager-latest")))
 })
 
 ## Resolve an immutable tag and a mutable alias using deterministic fixtures.
