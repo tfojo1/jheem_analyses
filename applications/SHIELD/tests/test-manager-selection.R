@@ -124,12 +124,41 @@ stopifnot(identical(warnings.from("syphilis-manager-v2026.10.09"), character()),
           grepl("loaded from an unrecorded release", warnings.from(NULL, recorded = FALSE), fixed = TRUE),
           grepl("rm(SURVEILLANCE.MANAGER)", warnings.from(NULL, recorded = FALSE), fixed = TRUE))
 # On latest: the HIV models' surveillance manager in SURVEILLANCE.MANAGER warns; syphilis's own doesn't
-crossed <- warnings.from("hiv-surveillance-manager-v2026.12.17", declared = NULL, file = "surveillance.manager.rdata")
+# Another model's manager (the HIV models' surveillance manager) stops, on latest and on a dated
+# release alike; syphilis's own doesn't
 stopifnot(identical(warnings.from("syphilis-manager-v2026.12.04", declared = NULL, file = "syphilis.manager.rdata"),
-                    character()),
-          length(crossed) == 1L,
-          grepl("loaded from hiv-surveillance-manager-v2026.12.17 (surveillance.manager.rdata), not syphilis.manager.rdata",
-                crossed, fixed = TRUE))
+                    character()))
+for (declared in list(NULL, "syphilis-manager-v2026.10.09"))
+    expect.error(warnings.from("hiv-surveillance-manager-v2026.12.17", declared = declared, file = "surveillance.manager.rdata"),
+                 "loaded from hiv-surveillance-manager-v2026.12.17 (surveillance.manager.rdata), not syphilis.manager.rdata; to load syphilis.manager.rdata, rm(SURVEILLANCE.MANAGER) and source again")
+
+#-- The bootstrap's load and bind, as written: another model's manager is never bound --#
+is.block <- function(expression, text) any(grepl(text, deparse(expression)[1L], fixed = TRUE))
+load.and.bind <- expressions[c(which(vapply(expressions, is.block, logical(1), 'if (!exists("CENSUS.MANAGER"))')),
+                               which(vapply(expressions, is.block, logical(1), 'if (!exists("SURVEILLANCE.MANAGER"))')),
+                               which(vapply(expressions, is.block, logical(1), "shield.bind.data.managers(CENSUS.MANAGER")))]
+stopifnot(length(load.and.bind) == 3L)
+bootstrap <- function(surveillance) {
+    env <- new.env(parent = helpers); bound <- character()
+    env$SHIELD.RECORDED.RUN <- FALSE; env$CENSUS.MANAGER.RELEASE.TAG <- NULL; env$SYPHILIS.MANAGER.RELEASE.TAG <- NULL
+    env$CENSUS.MANAGER <- structure(list(release = "full-census-manager-v2026.12.21", file = "full.census.manager.rdata"),
+                                    jheem.manager.resolution = list(manager = "census.manager.rdata"))
+    env$SURVEILLANCE.MANAGER <- surveillance
+    env$shield.bind.data.managers <- function(census, syphilis) bound <<- c(bound, syphilis$release)
+    helpers$get.data.manager.provenance <- function(manager) unclass(manager)
+    on.exit(rm("get.data.manager.provenance", envir = helpers))
+    error <- tryCatch({ capture.output(for (expression in load.and.bind) eval(expression, env)); NULL },
+                      error = conditionMessage)
+    list(error = error, bound = bound, surveillance = env$SURVEILLANCE.MANAGER)
+}
+syphilis.object <- structure(list(release = "syphilis-manager-v2026.12.04", file = "syphilis.manager.rdata"),
+                             jheem.manager.resolution = list(manager = "syphilis.manager.rdata"))
+hiv.object <- structure(list(release = "hiv-surveillance-manager-v2026.12.17", file = "surveillance.manager.rdata"),
+                        jheem.manager.resolution = list(manager = "surveillance.manager.rdata"))
+right <- bootstrap(syphilis.object); wrong <- bootstrap(hiv.object)
+stopifnot(is.null(right$error), identical(right$bound, "syphilis-manager-v2026.12.04"),
+          grepl("not syphilis.manager.rdata", wrong$error, fixed = TRUE), !length(wrong$bound),
+          identical(wrong$surveillance, hiv.object))
 #-- The bootstrap's pull: it stops when the pull moves the checkout --#
 # Files read before the pull (data_managers.csv among them) would otherwise come from
 # the old commit and everything sourced after it from the new one.

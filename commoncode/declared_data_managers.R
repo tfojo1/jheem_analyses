@@ -63,24 +63,26 @@ source.with.data.managers.csv <- function(csv, file, envir = globalenv()) {
     invisible(source(file, local = envir))
 }
 
-# A manager already in memory is reused. Warn when it is not the declared release, or its
-# contents changed after loading. file: the manager's file, as in the csv. With it, a model on
-# latest is also warned when the manager in memory comes from another file: SHIELD and the HIV
-# models both keep their surveillance manager in SURVEILLANCE.MANAGER.
+# A manager already in memory is reused. file: the manager's file, as in the csv. With it, a
+# manager in memory that is another data manager stops the load before anything uses or binds
+# it: SHIELD and the HIV models both keep their surveillance manager in SURVEILLANCE.MANAGER.
+# The object is left as it is. Otherwise, warn when it is not the declared release, or its
+# contents changed after loading.
 check.loaded.data.manager <- function(manager, variable, declared, file = NULL) {
     if (is.null(declared) && is.null(file)) return(invisible(NULL))
     provenance <- if (exists("get.data.manager.provenance", mode = "function")) {
         get.data.manager.provenance(manager)
     }
-    if (is.null(declared)) {
-        if (!is.null(provenance$file) && !identical(provenance$file, file)) {
-            loaded <- if (is.null(provenance$release)) provenance$file
-                      else paste0(provenance$release, " (", provenance$file, ")")
-            warning(variable, " is already loaded from ", loaded, ", not ", file, "; to load ", file,
-                    ", rm(", variable, ") and source again", call. = FALSE)
+    if (!is.null(file)) {
+        loaded.file <- loaded.data.manager.file(manager, provenance)
+        if (!is.null(loaded.file) && !same.data.manager.file(loaded.file, file)) {
+            loaded <- if (is.null(provenance$release)) loaded.file
+                      else paste0(provenance$release, " (", loaded.file, ")")
+            stop(variable, " is already loaded from ", loaded, ", not ", file, "; to load ", file,
+                 ", rm(", variable, ") and source again", call. = FALSE)
         }
-        return(invisible(NULL))
     }
+    if (is.null(declared)) return(invisible(NULL))
     if (identical(provenance$release, declared) && identical(provenance$modified, FALSE)) {
         return(invisible(NULL))
     }
@@ -90,4 +92,20 @@ check.loaded.data.manager <- function(manager, variable, declared, file = NULL) 
             declared, "; to load the declared release, rm(", variable, ") and source again",
             call. = FALSE)
     invisible(NULL)
+}
+
+# Which data manager a loaded object is: the name it was loaded under, which the loader
+# attaches; for an object loaded before that, the file it was loaded from. NULL if unknown.
+loaded.data.manager.file <- function(manager, provenance) {
+    resolution <- attr(manager, "jheem.manager.resolution", exact = TRUE)
+    if (!is.null(resolution$manager)) return(as.character(resolution$manager))
+    provenance$file
+}
+
+# A release's file may be its asset rather than the manager's name: the Full Census Manager's
+# releases are full.census.manager.rdata, loaded as census.manager.rdata.
+same.data.manager.file <- function(loaded.file, file) {
+    if (identical(loaded.file, file)) return(TRUE)
+    source <- if (exists("get.github.release.source", mode = "function")) get.github.release.source(file)
+    !is.null(source$asset) && identical(loaded.file, source$asset)
 }

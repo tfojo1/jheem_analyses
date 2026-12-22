@@ -56,6 +56,7 @@ run.block <- function(releases, in.memory = list(), named = NULL, write.named = 
     env$source <- function(file, ...) sys.source(file, envir = env)
     env$exists <- function(x, envir = env, ...) if (x %in% c("SURVEILLANCE.MANAGER", "CENSUS.MANAGER")) !is.null(env[[x]]) else base::exists(x, envir = envir, ...)
     env$get.data.manager.provenance <- function(manager) manager
+    env$get.github.release.source <- function(file) if (file == "census.manager.rdata") list(asset = "full.census.manager.rdata")
     env$load.data.manager.from.cache <- function(file, set.as.default, offline = FALSE, release.tag = NULL) {
         loads <<- c(loads, paste(file, set.as.default, if (is.null(release.tag)) "latest" else release.tag)); list(release = "loaded") }
     for (name in names(in.memory))
@@ -84,17 +85,29 @@ stopifnot(!length(again$loads), !length(again$warned), !length(same$loads), !len
           length(other$warned) == 1L,
           grepl("SURVEILLANCE.MANAGER is already loaded from hiv-surveillance-manager-v2026.11.12, not the declared hiv-surveillance-manager-v2026.12.02",
                 other$warned, fixed = TRUE))
-# On latest, another model's manager under the same variable (SHIELD's syphilis manager) warns; the
-# same manager's file doesn't, and neither does one with no recorded file
-manager <- function(release, file) list(release = release, file = file, modified = FALSE)
-crossed <- run.block(latest, list(SURVEILLANCE.MANAGER = manager("syphilis-manager-v2026.12.04", "syphilis.manager.rdata"),
-                                  CENSUS.MANAGER = manager("census-manager-v2026.11.05", "census.manager.rdata")))
+# Another model's manager under the same variable (SHIELD's syphilis manager) stops the load, on
+# latest and on a dated release alike, before anything is loaded; the same manager doesn't
+manager <- function(release, file, loaded.as = NULL) {
+    m <- list(release = release, file = file, modified = FALSE)
+    if (!is.null(loaded.as)) attr(m, "jheem.manager.resolution") <- list(manager = loaded.as)
+    m
+}
+census.object <- manager("census-manager-v2026.11.05", "census.manager.rdata")
+syphilis.object <- manager("syphilis-manager-v2026.12.04", "syphilis.manager.rdata", "syphilis.manager.rdata")
+crossed.message <- "SURVEILLANCE.MANAGER is already loaded from syphilis-manager-v2026.12.04 (syphilis.manager.rdata), not surveillance.manager.rdata"
+expect.error(run.block(latest, list(SURVEILLANCE.MANAGER = syphilis.object, CENSUS.MANAGER = census.object)), crossed.message)
+expect.error(run.block(dated, list(SURVEILLANCE.MANAGER = syphilis.object, CENSUS.MANAGER = census.object)), crossed.message)
 own <- run.block(latest, list(SURVEILLANCE.MANAGER = manager("hiv-surveillance-manager-v2026.12.02", "surveillance.manager.rdata"),
-                              CENSUS.MANAGER = manager("census-manager-v2026.11.05", "census.manager.rdata")))
-stopifnot(!length(crossed$loads), length(crossed$warned) == 1L,
-          grepl("SURVEILLANCE.MANAGER is already loaded from syphilis-manager-v2026.12.04 (syphilis.manager.rdata), not surveillance.manager.rdata",
-                crossed$warned, fixed = TRUE),
-          !length(own$loads), !length(own$warned))
+                              CENSUS.MANAGER = census.object))
+stopifnot(!length(own$loads), !length(own$warned))
+# The full census is the census: its file is the release's asset, full.census.manager.rdata, and the
+# loader attaches the name it was loaded under; an object loaded before that is matched by its asset
+hiv.object <- manager("hiv-surveillance-manager-v2026.12.02", "surveillance.manager.rdata", "surveillance.manager.rdata")
+for (full in list(manager("full-census-manager-v2026.12.21", "full.census.manager.rdata", "census.manager.rdata"),
+                  manager("full-census-manager-v2026.12.21", "full.census.manager.rdata"))) {
+    reused <- run.block(latest, list(SURVEILLANCE.MANAGER = hiv.object, CENSUS.MANAGER = full))
+    stopifnot(!length(reused$loads), !length(reused$warned))
+}
 # Without a file, latest is not checked, as before
 stopifnot(is.null(check.loaded.data.manager(manager("x", "syphilis.manager.rdata"), "SURVEILLANCE.MANAGER", NULL)))
 # One session, both orders: EHE26 loads the model through source.with.data.managers.csv() with its
