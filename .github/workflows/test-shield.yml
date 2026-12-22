@@ -35,6 +35,11 @@ on:
         required: false
         default: 'syphilis-manager-v2026.07.27'
         type: string
+      census_release_tag:
+        description: 'Census release tag the integration tier loads (a dated tag, loaded and verified through the loader)'
+        required: false
+        default: 'full-census-manager-v2026.12.21'
+        type: string
       run_model_tests:
         description: 'Run the integration tier (downloads the ~100 MB manager)'
         required: false
@@ -194,22 +199,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: cached
-          key: shield-managers-loader-${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
+          key: shield-managers-loader-${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}-${{ inputs.census_release_tag || 'full-census-manager-v2026.12.21' }}
 
       - name: Download data managers
         if: steps.manager-cache.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MANAGER_TAG: ${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
+          CENSUS_TAG: ${{ inputs.census_release_tag || 'full-census-manager-v2026.12.21' }}
         run: |
           mkdir -p cached
-          # The release loader verifies the syphilis manager and writes the metadata
-          # the suite's offline load requires; a plain download has none, so every
-          # model test would skip.
-          Rscript -e 'suppressMessages(library(jheem2)); source("commoncode/cache_manager.R"); tag <- Sys.getenv("MANAGER_TAG"); invisible(load.data.manager.from.cache("syphilis.manager.rdata", release.tag = if (tag == "latest") NULL else tag))'
-          gh release download "census-manager-latest" \
-            --dir cached \
-            --pattern "census.manager.rdata"
+          # The release loader verifies both managers and writes the metadata the suite's
+          # offline load requires; a plain download has none, so every model test would
+          # skip. The census is a named release (since 2026-12-22 the census comes from
+          # CIPHER-Epi/jheem-data), loaded from that tag by the suite too.
+          Rscript -e 'suppressMessages(library(jheem2)); source("commoncode/cache_manager.R"); tag <- Sys.getenv("MANAGER_TAG"); invisible(load.data.manager.from.cache("syphilis.manager.rdata", release.tag = if (tag == "latest") NULL else tag)); invisible(load.data.manager.from.cache("census.manager.rdata", release.tag = Sys.getenv("CENSUS_TAG")))'
           gh release download "google-mobility-v2026.11.12" \
             --dir cached \
             --pattern "google_mobility_data.Rdata"
@@ -218,6 +222,7 @@ jobs:
       - name: Run the full suite
         env:
           JHEEM_SYPHILIS_MANAGER_TAG: ${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
+          JHEEM_CENSUS_MANAGER_TAG: ${{ inputs.census_release_tag || 'full-census-manager-v2026.12.21' }}
         run: Rscript applications/SHIELD/tests/run_tests.R integration
 
       - name: Upload test log

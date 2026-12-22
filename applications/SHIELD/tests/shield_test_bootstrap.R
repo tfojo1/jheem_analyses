@@ -237,12 +237,17 @@ shield.test.stage("has.mobility", {
     load(file.path(JHEEM.CACHE.DIR, "google_mobility_data.Rdata"), envir = globalenv())
 })
 
+## The census the tests use: the release JHEEM_CENSUS_MANAGER_TAG names (CI sets it, and
+## loads that release through the verified loader first), or else whatever latest copy
+## is cached.
 shield.test.stage("has.census.manager", {
     if (!exists("CENSUS.MANAGER", envir = globalenv())) {
+        census.tag <- Sys.getenv("JHEEM_CENSUS_MANAGER_TAG", unset = "")
         assign("CENSUS.MANAGER",
                load.data.manager.from.cache("census.manager.rdata",
                                             set.as.default = FALSE,
-                                            offline = TRUE),
+                                            offline = TRUE,
+                                            release.tag = if (nzchar(census.tag)) census.tag else NULL),
                envir = globalenv())
     }
 })
