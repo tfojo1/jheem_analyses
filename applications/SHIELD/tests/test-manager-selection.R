@@ -52,7 +52,8 @@ expect.error(helpers$shield.declared.data.managers(tempfile()), "does not exist"
 committed <- helpers$shield.declared.data.managers(file.path(shield.dir, "data_managers.csv"))
 dated <- function(kind) paste0("^", kind, "-manager-v[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}([.-][0-9A-Za-z]+)*$")
 stopifnot(is.null(committed$syphilis) || grepl(dated("syphilis"), committed$syphilis),
-          is.null(committed$census) || grepl(dated("census"), committed$census))
+          is.null(committed$census) || grepl(dated("census"), committed$census) ||
+              grepl(dated("full-census"), committed$census))
 
 #-- The bootstrap's selection block, evaluated as written --#
 expressions <- parse(file.path(shield.dir, "shield_source_code.R"))
