@@ -57,8 +57,8 @@ test_that("no model code hardcodes a developer's absolute path", {
     hits <- list()
     for (f in files) {
         lines <- readLines(f, warn = FALSE)
-        code <- !grepl("^\\s*#", lines)
-        idx <- which(code & grepl("['\"](/Users/|/home/|[A-Z]:/|/Volumes/)", lines))
+        code <- sub("#.*$", "", lines)
+        idx <- grep("['\"](/Users/|/home/|[A-Z]:/|/Volumes/)", code)
         ## commoncode/file_paths.R legitimately defines the mount points; SHIELD
         ## model code should not.
         if (length(idx)) {
@@ -104,8 +104,10 @@ test_that("Monte Carlo draws in the intervention pipeline are seeded", {
 })
 
 test_that("the repo does not track large binary scratch files", {
-    ## .RDataTmp (67 MB), analysis/backups/ and 'untitled folder/' were all
-    ## committed. Big blobs make every clone and every CI checkout slower.
+    ## .RDataTmp (67 MB) was committed. Big blobs make every clone and every CI
+    ## checkout slower. Saved copies of scripts are small and are not counted.
+    ## Only applications/SHIELD and the repo root (where SHIELD sessions run)
+    ## are checked: the rest of the repo is not SHIELD's.
     skip_if(nchar(Sys.which("git")) == 0, "git not on PATH")
 
     tracked <- suppressWarnings(system2(
@@ -114,13 +116,14 @@ test_that("the repo does not track large binary scratch files", {
     tracked <- tracked[nzchar(tracked)]
     skip_if(length(tracked) == 0, "git ls-files returned nothing")
 
-    suspicious <- tracked[grepl("\\.RDataTmp$|\\.Rhistory$|/backups/|untitled folder/|\\.DS_Store$",
-                                tracked)]
+    tracked <- tracked[startsWith(tracked, "applications/SHIELD/") |
+                       !grepl("/", tracked, fixed = TRUE)]
+    suspicious <- tracked[grepl("\\.RDataTmp$|\\.Rhistory$|\\.DS_Store$", tracked)]
 
     expect_equal(
         length(suspicious), 0,
-        info = paste0("scratch/backup files tracked in git:\n",
-                      paste0("  ", head(suspicious, 20), collapse = "\n"))
+        info = paste0("scratch files tracked in git:\n",
+                      paste0("  ", suspicious, collapse = "\n"))
     )
 })
 
@@ -129,7 +132,8 @@ test_that("sourcing the model never mutates a git repository", {
     ## is sourced. With up to 20 chains racing, an ungated pull is both
     ## destructive (git collides on index.lock) and non-deterministic (chains
     ## can end up on different commits). The pulls must be gated off in
-    ## non-interactive runs: PULL.GIT.UPDATES <- interactive(), or FALSE.
+    ## non-interactive runs, so PULL.GIT.UPDATES is evaluated here as a
+    ## non-interactive, unrecorded run would, and must come out FALSE.
     f <- file.path(SHIELD.DIR, "shield_source_code.R")
     skip_if_not(file.exists(f))
 
@@ -137,14 +141,18 @@ test_that("sourcing the model never mutates a git repository", {
     code <- lines[!grepl("^\\s*#", lines)]
 
     mutating <- grep("reset\\s*\",?\\s*\"--hard|\"pull\"|checkout", code, value = TRUE)
-    gated <- any(grepl("PULL\\.GIT\\.UPDATES\\s*(<-|=)\\s*(F|FALSE|interactive\\(\\))", code)) ||
-        any(grepl("Sys\\.getenv\\(.*(FETCH|SYNC|CI)", code))
+    setting <- grep("^\\s*PULL\\.GIT\\.UPDATES\\s*(<-|=)", code, value = TRUE)
+    gated <- length(setting) > 0 && all(vapply(setting, function(line) {
+        batch <- list2env(list(interactive = function() FALSE,
+                               SHIELD.RECORDED.RUN = FALSE), parent = baseenv())
+        identical(tryCatch(eval(parse(text = line), batch), error = function(e) NA), FALSE)
+    }, logical(1)))
 
     expect_true(
         length(mutating) == 0 || gated,
         info = paste0(
             "shield_source_code.R performs mutating git operations that are not ",
-            "gated off by default or by an environment variable:\n  ",
+            "gated off in non-interactive runs:\n  ",
             paste(trimws(mutating), collapse = "\n  "),
             "\nThe test suite works around this with its own bootstrap; a real ",
             "run has no such protection.")

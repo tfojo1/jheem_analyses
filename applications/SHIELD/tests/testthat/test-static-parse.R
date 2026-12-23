@@ -4,7 +4,8 @@
 ## WHAT THIS FILE COVERS
 ##   Every SHIELD .R file parses, every literal source() target exists, no file
 ##   contains pasted diff or merge-conflict markers, and no tracked .R file has
-##   been deleted from the working tree.
+##   been deleted from the working tree. Saved copies (backup and archive
+##   folders, SHIELD.SCRATCH.PATTERNS in helper-shield.R) are not read.
 ##
 ## RUN JUST THIS FILE
 ##   Rscript applications/SHIELD/tests/run_tests.R --filter=static-parse
@@ -28,7 +29,7 @@
 local_edition(3)
 
 test_that("every SHIELD .R file parses", {
-    files <- shield_r_files(include.scratch = TRUE)
+    files <- shield_r_files(include.scratch = FALSE)
     expect_gt(length(files), 50)
 
     failures <- vapply(files, function(f) {

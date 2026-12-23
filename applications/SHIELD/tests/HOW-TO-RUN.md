@@ -152,8 +152,10 @@ That is the suite telling you the environment is wrong, not the model. See §6.
 
 ### Exit status
 
-`0` if nothing failed, `1` otherwise. That is what CI uses. You can check it
-yourself with `echo $?` right after a run.
+`0` if every failure is listed in `known_failures.txt`, `1` if something new
+failed. That is what CI uses. New failures are printed at the end of the run,
+under `NEW findings`. You can check the status yourself with `echo $?` right
+after a run.
 
 ---
 
@@ -179,12 +181,10 @@ is how you know the fix worked. If you decide a finding is not worth fixing,
 delete the test and say why in the commit message. Do not loosen a test until it
 passes; that throws away the only record that the problem exists.
 
-The currently-failing set covers: the doxy-PEP efficacy centring, the growth
-penalty's denominator, the historical penalty's ineffective guard, a reversed
-confidence interval in the base parameters, the `correlation = 0` NaN in the
-spline prior, unregistered calibration codes in the launchers, interventions the
-runner asks for but nothing builds, a committed pre-signed S3 URL, hardcoded
-`Q:/` paths, unseeded random draws, and tracked scratch files.
+`known_failures.txt` lists the ones failing now, one per line, each with the
+reason it is still there. A run goes red only on something not listed. When you
+fix one, delete its line. To list a new one, run with `--update-known` and add
+the reason after `  # `; a line without a reason fails the run.
 
 ---
 
@@ -307,9 +307,11 @@ Rules of thumb for this suite:
 
 ## 8. It also runs in CI
 
-`.github/workflows/test-shield.yml` runs the static tier on every push touching
-`applications/SHIELD/`, then the unit tier, then the model tier against a pinned
-manager. You do not have to do anything for that to happen.
+`.github/workflows/test-shield.yml` runs on every pull request, and every push to
+`master` or `dev`, that touches `applications/SHIELD/`: the static tier, the unit
+tier, and the model tier against a pinned manager. The three run side by side, so
+one failing does not stop the others. You do not have to do anything for that to
+happen.
 
 You can also trigger it by hand from the Actions tab, choosing a jheem2 branch
 and a manager release tag — which is the cheapest way to answer "would this new

@@ -42,8 +42,12 @@ Rscript applications/SHIELD/tests/run_tests.R integration  # everything
 Rscript applications/SHIELD/tests/run_tests.R --filter=spline
 ```
 
-Exit status is 0 when nothing failed. **Skips are not failures**: a tier whose
+Exit status is 0 when every failure is a known one, listed with its reason in
+[known_failures.txt](known_failures.txt). **Skips are not failures**: a tier whose
 inputs are missing says why and is not counted against you.
+
+Saved copies (`backups/`, `archive/`, `untitled folder/`, `*_backup*.R`,
+`* copy.R`) are not checked, except for committed credentials.
 
 | Environment variable | Effect |
 |---|---|
@@ -157,9 +161,10 @@ Rscript applications/SHIELD/tests/run_tests.R --filter=functional-form
 Part of the suite's job is to hold the open findings from the code review so
 they cannot be lost. Those tests fail on purpose, and each failure message
 states the problem and what the fix looks like. A failing assertion here is a
-to-do item, not a broken test.
+to-do item, not a broken test. `known_failures.txt` lists them, each with the
+reason it is still there, so a run goes red only on something new.
 
-If you fix one, the test turns green and stays green. If you decide a finding is
+If you fix one, the test turns green and stays green; delete its line. If you decide a finding is
 not worth fixing, delete the test and say why in the commit message — do not
 loosen it until it passes.
 
