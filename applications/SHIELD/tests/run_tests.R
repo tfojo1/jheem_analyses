@@ -24,7 +24,7 @@
 ## Environment variables:
 ##
 ##   JHEEM_SYPHILIS_MANAGER_TAG   manager release tag to test against;
-##                                "latest" follows the promoted manager.
+##                                "latest" is the last promoted one you downloaded.
 ##   SHIELD_TEST_SKIP_SLOW=true   skip the engine and intervention runs.
 ##
 ## Known findings: the suite documents existing problems, so some tests fail
@@ -34,18 +34,22 @@
 ##   test file | test | detail  # why it is known
 ##
 ## "*" matches any text, so "test file | test | *" covers all of one test's
-## findings. A run fails when it finds something not listed, or when a line has
-## no reason. A listed finding that does not appear is reported, not failed:
-## some depend on what the run could load. When a fix removes one, delete its
-## line.
+## failures. It does not cover an error: a listed test that starts crashing fails
+## the run, unless a line names that error ("test file | test | error: message").
+## A run fails when it finds something not listed, or when a line has no reason.
+## A listed finding that does not appear is reported, not failed: some depend on
+## what the run could load. When a fix removes one, delete its line.
 ##
 ##   --update-known   add this run's new findings to known_failures.txt, for you
 ##                    to give each a reason
 ##   --strict         ignore the list: any failure or error fails the run
+##   --must-run="test file | test"
+##                    fail if this test was skipped or never reached; repeat it
+##                    for more tests. CI uses it where the inputs are always there.
 ##
 ## Exit status is 0 when every failure and error is listed, 1 otherwise. Skips
-## are not failures: a tier whose inputs are missing reports why and is not
-## counted against you.
+## are not failures, except with --must-run: a tier whose inputs are missing
+## reports why and is not counted against you.
 ## =============================================================================
 
 suppressMessages(library(testthat))
@@ -59,6 +63,7 @@ tier <- "all"
 filter <- NULL
 update.known <- "--update-known" %in% args
 strict <- "--strict" %in% args
+must.run <- sub("^--must-run=", "", args[startsWith(args, "--must-run=")])
 
 for (a in args) {
     if (grepl("^--filter=", a)) {
@@ -173,12 +178,15 @@ read.known <- function() {
     lines <- trimws(readLines(known.file, warn = FALSE))
     lines[nzchar(lines) & !startsWith(lines, "#")]
 }
-## "test file | test | *" also covers a finding that has no detail.
+## "test file | test | *" also covers a finding that has no detail. An error is
+## only covered by a line that names it, so "*" cannot hide a new crash.
 matches.known <- function(found, line) {
+    names.error <- grepl(" \\| error: .*[^* ]", line)
     pattern <- gsub("([][\\\\.|(){}^$+?])", "\\\\\\1", line)
     pattern <- gsub("*", ".*", pattern, fixed = TRUE)
-    grepl(paste0("^", pattern, "$"), found) |
+    hit <- grepl(paste0("^", pattern, "$"), found) |
         (endsWith(line, " | *") & found == sub(" | *", "", line, fixed = TRUE))
+    hit & (names.error | !grepl(" | error: ", found, fixed = TRUE))
 }
 test.of <- function(lines) sub("^([^|]*\\|[^|]*) \\|.*$", "\\1", paste0(lines, " |"))
 
@@ -198,6 +206,7 @@ for (i in seq_along(known)) {
     seen[i] <- any(hit)
 }
 new <- found[!covered]
+not.run <- setdiff(must.run, ran)
 gone <- known[test.of(known) %in% ran & !seen]
 
 if (update.known) {
@@ -226,5 +235,10 @@ if (!strict) {
     }
 }
 
+if (length(not.run)) {
+    cat("\nTests that must run here but were skipped or never reached:\n")
+    cat(paste0("  ", not.run, "\n"), sep = "")
+}
+
 failed <- if (strict) n.failed + n.error > 0 else length(new) + length(no.reason) > 0
-quit(status = if (failed) 1L else 0L)
+quit(status = if (failed || length(not.run)) 1L else 0L)
