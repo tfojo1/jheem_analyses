@@ -190,6 +190,12 @@ shield.test.stage("has.standalone", {
     for (f in SHIELD.TEST.STANDALONE.FILES) {
         source(file.path(SHIELD.TEST.ENV$shield.dir, f))
     }
+
+    ## Read by get.sexual.availability() and by get.age.mixing.proportions(),
+    ## which floors every partner-age bracket at the debut age. Set here, not with
+    ## the other constants below, because the pairing unit tests need it and run
+    ## without the data managers.
+    assign("DEFAULT.SEXUAL.DEBUT.AGE", 13, envir = globalenv())
 })
 
 ## =============================================================================
@@ -351,11 +357,6 @@ shield.test.stage("has.shield.helpers", {
     assign("DEFAULT.PRENATAL.CARE.START.YEAR", 1980, envir = globalenv())
     assign("DEFAULT.TRANSMISSION.START.YEAR",  1980, envir = globalenv())
     assign("DEFAULT.HIV.TESTING.START.YEAR",   2010, envir = globalenv())
-
-    ## Read by get.sexual.availability() and by get.age.mixing.proportions(),
-    ## which floors every partner-age bracket at the debut age. Without it the
-    ## specification does not build and the whole integration tier skips.
-    assign("DEFAULT.SEXUAL.DEBUT.AGE",         13,   envir = globalenv())
 })
 
 ## =============================================================================

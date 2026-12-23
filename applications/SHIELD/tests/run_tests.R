@@ -28,13 +28,19 @@
 ##   SHIELD_TEST_SKIP_SLOW=true   skip the engine and intervention runs.
 ##
 ## Known findings: the suite documents existing problems, so some tests fail
-## on master. known_failures.txt lists each of their findings (failures and
-## errors) on one line, from every CI tier. A run fails only when it finds
-## something not listed. A listed finding that does not appear is reported, not
-## failed: some depend on what the run could load (the unit tier errors without
-## the data managers, for example). When a fix removes one, delete its line.
+## on master. known_failures.txt lists them, one per line, each with the reason
+## it is still there:
 ##
-##   --update-known   add this run's new findings to known_failures.txt
+##   test file | test | detail  # why it is known
+##
+## "*" matches any text, so "test file | test | *" covers all of one test's
+## findings. A run fails when it finds something not listed, or when a line has
+## no reason. A listed finding that does not appear is reported, not failed:
+## some depend on what the run could load. When a fix removes one, delete its
+## line.
+##
+##   --update-known   add this run's new findings to known_failures.txt, for you
+##                    to give each a reason
 ##   --strict         ignore the list: any failure or error fails the run
 ##
 ## Exit status is 0 when every failure and error is listed, 1 otherwise. Skips
@@ -125,7 +131,8 @@ if (exists("SHIELD.TEST.ENV") && n.skipped > 0) {
 cat(strrep("=", 70), "\n", sep = "")
 
 ## ---- Known findings ----
-## One line per finding: "test file | test | detail", for failures and errors.
+## One line per finding: "test file | test" and a detail where there is one, for
+## failures and errors.
 ## testthat's comparison lines differ between versions (3.2 and 3.3 word them
 ## differently), so only the test's own info text is kept, without the
 ## checkout's path.
@@ -152,6 +159,8 @@ finding.lines <- function(results, repo.root) {
                            !grepl("^(Expected |Differences?:|Actual( [a-z]+)*:)", lines) &
                            !grepl(" has length [0-9]+, not length [0-9]+\\.$| is not (strictly )?(less|more) than | not (equal|identical) to ", lines) &
                            !grepl(" is not (TRUE|FALSE)$", lines)]
+            ## A heading ("files that do not parse:") is not a finding.
+            if (!all(endsWith(lines, ":"))) lines <- lines[!endsWith(lines, ":")]
             out <- c(out, if (length(lines)) paste(test, lines, sep = " | ") else test)
         }
     }
@@ -164,30 +173,44 @@ read.known <- function() {
     lines <- trimws(readLines(known.file, warn = FALSE))
     lines[nzchar(lines) & !startsWith(lines, "#")]
 }
+## "test file | test | *" also covers a finding that has no detail.
+matches.known <- function(found, line) {
+    pattern <- gsub("([][\\\\.|(){}^$+?])", "\\\\\\1", line)
+    pattern <- gsub("*", ".*", pattern, fixed = TRUE)
+    grepl(paste0("^", pattern, "$"), found) |
+        (endsWith(line, " | *") & found == sub(" | *", "", line, fixed = TRUE))
+}
 test.of <- function(lines) sub("^([^|]*\\|[^|]*) \\|.*$", "\\1", paste0(lines, " |"))
 
 repo.root <- if (exists("SHIELD.TEST.ENV") && !is.null(SHIELD.TEST.ENV$repo.root))
     SHIELD.TEST.ENV$repo.root else normalizePath(file.path(tests.dir, "..", "..", ".."))
 found <- finding.lines(results, repo.root)
-known <- read.known()
+listed <- read.known()
+known <- trimws(sub("\\s#\\s.*$", "", listed))
+no.reason <- listed[!grepl("\\s#\\s+\\S", listed)]
 ## A listed finding counts as gone only if its test ran and was not skipped.
 ran <- paste(df$file, df$test, sep = " | ")[!df$skipped]
-new <- setdiff(found, known)
-gone <- setdiff(known[test.of(known) %in% ran], found)
+covered <- logical(length(found))
+seen <- logical(length(known))
+for (i in seq_along(known)) {
+    hit <- matches.known(found, known[i])
+    covered <- covered | hit
+    seen[i] <- any(hit)
+}
+new <- found[!covered]
+gone <- known[test.of(known) %in% ran & !seen]
 
 if (update.known) {
-    writeLines(c(
-        "# Findings the SHIELD suite reports on master, one per line: test file | test | detail.",
-        "# run_tests.R fails on a finding not listed here. Add new ones with --update-known;",
-        "# delete a line by hand when a fix removes the finding.",
-        sort(unique(c(known, found)))), known.file)
-    cat("Added ", length(new), " findings to ", known.file, "\n", sep = "")
+    cat(paste0(new, "\n"), file = known.file, sep = "", append = TRUE)
+    cat("Added ", length(new), " findings to ", known.file,
+        if (length(new)) ". Give each a reason: \"  # why it is known\"", "\n", sep = "")
+    no.reason <- c(no.reason, new)
     new <- character()
 }
 
 if (!strict) {
     cat(sprintf("\nKnown findings: %d of %d listed seen in tests that ran\n",
-                length(intersect(found, known)), length(known[test.of(known) %in% ran])))
+                sum(seen), sum(test.of(known) %in% ran)))
     if (length(new)) {
         cat("\nNEW findings (not in known_failures.txt):\n")
         cat(paste0("  ", new, "\n"), sep = "")
@@ -197,7 +220,11 @@ if (!strict) {
             "here); if a fix removed one, delete its line:\n")
         cat(paste0("  ", gone, "\n"), sep = "")
     }
+    if (length(no.reason)) {
+        cat("\nLines in known_failures.txt with no reason (add \"  # why it is known\"):\n")
+        cat(paste0("  ", no.reason, "\n"), sep = "")
+    }
 }
 
-failed <- if (strict) n.failed + n.error > 0 else length(new) > 0
+failed <- if (strict) n.failed + n.error > 0 else length(new) + length(no.reason) > 0
 quit(status = if (failed) 1L else 0L)

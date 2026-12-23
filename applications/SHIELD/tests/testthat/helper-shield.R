@@ -69,14 +69,14 @@ skip_unless_slow <- function() {
 
 ## --- file inventory -----------------------------------------------------------
 
-## Directories that hold scratch work rather than model code. They are still
-## parsed (a file that cannot be parsed is worth knowing about) but they are
-## exempt from the stricter conventions.
+## Saved copies and scratch work rather than model code. Nothing runs them, so
+## saving one must not fail the checks: only the credentials check reads them.
 SHIELD.SCRATCH.PATTERNS <- c(
     "/untitled folder/",
-    "/backups/",
-    "/archive/",
-    " copy\\.R$",
+    "/[Bb]ackups?/",
+    "/[Aa]rchive/",
+    " copy\\.[Rr]$",
+    "_backup[^/]*\\.[Rr]$",
     "/CROI/",
     "/Documentation/",
     "/talks/"

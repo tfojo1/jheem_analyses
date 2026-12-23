@@ -8,6 +8,10 @@ name: Test SHIELD Model
 #   unit    - numerical contracts of the self-contained functions. Needs jheem2.
 #   model   - builds the specification, runs the engine, scores the likelihoods
 #             and runs an intervention against a pinned surveillance manager.
+#
+# The three jobs run independently, so a failure in one never hides the others.
+# Each fails only on a finding that applications/SHIELD/tests/known_failures.txt
+# does not list.
 
 on:
   push:
@@ -91,7 +95,6 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: static
     steps:
       - uses: actions/checkout@v4
 
@@ -121,8 +124,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.R_LIBS_USER }}
-          key: shield-r-${{ hashFiles('.github/workflows/test-shield.yml') }}
-          restore-keys: shield-r-
+          key: shield-r-unit-${{ hashFiles('.github/workflows/test-shield.yml') }}
+          restore-keys: shield-r-unit-
 
       - name: Install R dependencies
         env:
@@ -136,7 +139,7 @@ jobs:
         shell: Rscript {0}
 
       - name: Run unit tier
-        run: Rscript applications/SHIELD/tests/run_tests.R unit
+        run: Rscript applications/SHIELD/tests/run_tests.R unit --filter='^unit'
 
   # ---------------------------------------------------------------------------
   # Tier 3. The tier that actually runs the model. Downloads the pinned
@@ -146,7 +149,6 @@ jobs:
     name: Model integration tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    needs: unit
     if: github.event_name != 'workflow_dispatch' || inputs.run_model_tests
     steps:
       - uses: actions/checkout@v4
@@ -177,8 +179,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.R_LIBS_USER }}
-          key: shield-r-${{ hashFiles('.github/workflows/test-shield.yml') }}
-          restore-keys: shield-r-
+          key: shield-r-model-${{ hashFiles('.github/workflows/test-shield.yml') }}
+          restore-keys: shield-r-model-
 
       - name: Install R dependencies
         env:
@@ -219,11 +221,13 @@ jobs:
             --pattern "google_mobility_data.Rdata"
           ls -lhR cached
 
-      - name: Run the full suite
+      # The unit and wiring tests run here too: some need the data managers and
+      # skip in the jobs above.
+      - name: Run model tier
         env:
           JHEEM_SYPHILIS_MANAGER_TAG: ${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
           JHEEM_CENSUS_MANAGER_TAG: ${{ inputs.census_release_tag || 'full-census-manager-v2026.12.21' }}
-        run: Rscript applications/SHIELD/tests/run_tests.R integration
+        run: Rscript applications/SHIELD/tests/run_tests.R integration --filter='^(integration|unit|static-wiring)'
 
       - name: Upload test log
         if: always()
