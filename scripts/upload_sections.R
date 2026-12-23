@@ -19,6 +19,12 @@
 #
 # Requires: gh CLI installed and authenticated; the digest and jsonlite R packages
 
+# Retired here on 2026-12-23: the managers are built in CIPHER-Epi/jheem-data, and nothing reads a
+# release this script would make in this repository. jheem-data has the same script.
+stop("Syphilis sections are now uploaded from CIPHER-Epi/jheem-data, where the managers are built.\n",
+     "Nothing was uploaded. In a checkout of it, run the same command:\n",
+     "  Rscript scripts/upload_sections.R ", paste(commandArgs(trailingOnly = TRUE), collapse = " "), call. = FALSE)
+
 REPO <- "tfojo1/jheem_analyses"
 LATEST_TAG <- "syphilis-sections-latest"
 SECTION_FILES <- paste0("syphilis.manager_section", 1:4, ".rdata")

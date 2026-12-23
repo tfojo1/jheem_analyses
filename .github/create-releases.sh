@@ -12,6 +12,10 @@
 
 set -euo pipefail
 
+# Retired here on 2026-12-23: the managers are built in CIPHER-Epi/jheem-data.
+echo "Manager inputs are now published from CIPHER-Epi/jheem-data. Nothing was uploaded." >&2
+exit 1
+
 # --- Configuration ---
 Q_DRIVE="${Q_DRIVE:-/Volumes/jheem\$}"
 INPUTS_TAG="${INPUTS_TAG:-syphilis-manager-inputs-v1.0.0}"

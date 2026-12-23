@@ -3,8 +3,8 @@
 # (applications/EHE/data_managers.csv). "-latest" loads the promoted release, so a new one is
 # picked up when it's promoted. To keep the same data, name a dated release instead and
 # commit, for example hiv-surveillance-manager-v2026.12.17 or full-census-manager-v2026.12.21.
-# Releases: HIV surveillance, https://github.com/tfojo1/jheem_analyses/releases;
-# census (the Full Census Manager), https://github.com/CIPHER-Epi/jheem-data/releases
+# Releases: https://github.com/CIPHER-Epi/jheem-data/releases;
+# those made before December 22-23, 2026: https://github.com/tfojo1/jheem_analyses/releases
 name,file,release
 hiv-surveillance,surveillance.manager.rdata,hiv-surveillance-manager-latest
 census,census.manager.rdata,census-manager-latest
