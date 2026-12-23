@@ -60,7 +60,9 @@ run.block <- function(releases, in.memory = list(), named = NULL, write.named = 
     env$load.data.manager.from.cache <- function(file, set.as.default, offline = FALSE, release.tag = NULL) {
         loads <<- c(loads, paste(file, set.as.default, if (is.null(release.tag)) "latest" else release.tag)); list(release = "loaded") }
     for (name in names(in.memory))
-        env[[name]] <- if (is.list(in.memory[[name]])) in.memory[[name]] else list(release = in.memory[[name]], modified = FALSE)
+        env[[name]] <- if (is.list(in.memory[[name]])) in.memory[[name]] else
+            list(release = in.memory[[name]], modified = FALSE,
+                 file = if (name == "CENSUS.MANAGER") "census.manager.rdata" else "surveillance.manager.rdata")
     old <- setwd(here); on.exit(setwd(old))
     withCallingHandlers(utils::capture.output(for (e in block) eval(e, env)),
                         warning = function(w) { warned <<- c(warned, conditionMessage(w)); invokeRestart("muffleWarning") })
@@ -107,6 +109,34 @@ for (full in list(manager("full-census-manager-v2026.12.21", "full.census.manage
                   manager("full-census-manager-v2026.12.21", "full.census.manager.rdata"))) {
     reused <- run.block(latest, list(SURVEILLANCE.MANAGER = hiv.object, CENSUS.MANAGER = full))
     stopifnot(!length(reused$loads), !length(reused$warned))
+}
+# Loaded by hand, with load(): nothing attached, and a name and file left from the build, as real
+# releases have them (older ones have no file). Another model's stops; the model's own is reused
+by.hand <- function(name, file = NULL) list(name = name, file = file, modified = if (!is.null(file)) TRUE)
+hiv.by.hand <- list(by.hand("surveillance.manager_section1", "surveillance.manager_section1.rdata"),
+                    by.hand("surveillance.manager_section1"),
+                    by.hand("surveillance.manager_section1", "surveillance.manager_11.6.26.rdata"))   # renamed by hand
+syphilis.by.hand <- list(by.hand("syphilis.manager_section3", "syphilis.manager_section3.rdata"),
+                         by.hand("syphilis.manager_section3"))
+census.by.hand <- list(by.hand("census.manager", "census.manager_section1.rdata"),
+                       by.hand("census.manager", "full.census.manager.rdata"),
+                       by.hand("census.manager"), by.hand("census.manager_population1"))
+for (object in syphilis.by.hand) for (releases in list(latest, dated))
+    expect.error(run.block(releases, list(SURVEILLANCE.MANAGER = object, CENSUS.MANAGER = census.object)),
+                 "SURVEILLANCE.MANAGER is already loaded from syphilis.manager.rdata, not surveillance.manager.rdata; to load surveillance.manager.rdata, rm(SURVEILLANCE.MANAGER) and source again")
+for (hiv.one in hiv.by.hand) for (census.one in census.by.hand) {
+    reused <- run.block(latest, list(SURVEILLANCE.MANAGER = hiv.one, CENSUS.MANAGER = census.one))
+    stopifnot(!length(reused$loads), !length(reused$warned))
+}
+# Nothing says which manager it is: reused, with one warning, on latest and on a date
+for (object in list(by.hand("my.manager", "my_copy.rdata"), by.hand("my.manager"), by.hand(NULL))) {
+    unknown <- run.block(latest, list(SURVEILLANCE.MANAGER = object, CENSUS.MANAGER = census.object))
+    unknown.dated <- run.block(dated, list(SURVEILLANCE.MANAGER = object, CENSUS.MANAGER = census.object))
+    stopifnot(!length(unknown$loads), length(unknown$warned) == 1L,
+              grepl("neither its file nor its name says which data manager it is; using it as surveillance.manager.rdata",
+                    unknown$warned, fixed = TRUE),
+              !length(unknown.dated$loads), length(unknown.dated$warned) == 1L,
+              grepl("already loaded from an unrecorded release", unknown.dated$warned, fixed = TRUE))
 }
 # Without a file, latest is not checked, as before
 stopifnot(is.null(check.loaded.data.manager(manager("x", "syphilis.manager.rdata"), "SURVEILLANCE.MANAGER", NULL)))

@@ -116,14 +116,12 @@ warnings.from <- function(release, modified = FALSE, declared = "syphilis-manage
     seen
 }
 stopifnot(identical(warnings.from("syphilis-manager-v2026.10.09"), character()),
-          identical(warnings.from("anything", declared = NULL), character()),
           grepl("loaded from syphilis-manager-v2026.09.09, not the declared syphilis-manager-v2026.10.09",
                 warnings.from("syphilis-manager-v2026.09.09"), fixed = TRUE),
           grepl("(changed since it was loaded)", warnings.from("syphilis-manager-v2026.10.09", modified = TRUE),
                 fixed = TRUE),
           grepl("loaded from an unrecorded release", warnings.from(NULL, recorded = FALSE), fixed = TRUE),
           grepl("rm(SURVEILLANCE.MANAGER)", warnings.from(NULL, recorded = FALSE), fixed = TRUE))
-# On latest: the HIV models' surveillance manager in SURVEILLANCE.MANAGER warns; syphilis's own doesn't
 # Another model's manager (the HIV models' surveillance manager) stops, on latest and on a dated
 # release alike; syphilis's own doesn't
 stopifnot(identical(warnings.from("syphilis-manager-v2026.12.04", declared = NULL, file = "syphilis.manager.rdata"),
@@ -144,12 +142,14 @@ bootstrap <- function(surveillance) {
     env$CENSUS.MANAGER <- structure(list(release = "full-census-manager-v2026.12.21", file = "full.census.manager.rdata"),
                                     jheem.manager.resolution = list(manager = "census.manager.rdata"))
     env$SURVEILLANCE.MANAGER <- surveillance
-    env$shield.bind.data.managers <- function(census, syphilis) bound <<- c(bound, syphilis$release)
+    env$shield.bind.data.managers <- function(census, syphilis) bound <<- c(bound, if (is.null(syphilis$release)) syphilis$name else syphilis$release)
     helpers$get.data.manager.provenance <- function(manager) unclass(manager)
     on.exit(rm("get.data.manager.provenance", envir = helpers))
-    error <- tryCatch({ capture.output(for (expression in load.and.bind) eval(expression, env)); NULL },
+    warned <- character()
+    error <- tryCatch(withCallingHandlers({ capture.output(for (expression in load.and.bind) eval(expression, env)); NULL },
+                                          warning = function(w) { warned <<- c(warned, conditionMessage(w)); invokeRestart("muffleWarning") }),
                       error = conditionMessage)
-    list(error = error, bound = bound, surveillance = env$SURVEILLANCE.MANAGER)
+    list(error = error, bound = bound, warned = warned, surveillance = env$SURVEILLANCE.MANAGER)
 }
 syphilis.object <- structure(list(release = "syphilis-manager-v2026.12.04", file = "syphilis.manager.rdata"),
                              jheem.manager.resolution = list(manager = "syphilis.manager.rdata"))
@@ -159,6 +159,23 @@ right <- bootstrap(syphilis.object); wrong <- bootstrap(hiv.object)
 stopifnot(is.null(right$error), identical(right$bound, "syphilis-manager-v2026.12.04"),
           grepl("not syphilis.manager.rdata", wrong$error, fixed = TRUE), !length(wrong$bound),
           identical(wrong$surveillance, hiv.object))
+# Loaded by hand, with load(): nothing attached, and a name and file left from the build, as real
+# releases have them (older ones have no file). The HIV manager is never bound; syphilis's own is,
+# silently; one that nothing identifies is, with a warning
+for (file in list("surveillance.manager_section1.rdata", NULL)) {
+    hiv.by.hand <- list(name = "surveillance.manager_section1", file = file)
+    wrong <- bootstrap(hiv.by.hand)
+    stopifnot(!length(wrong$bound), identical(wrong$surveillance, hiv.by.hand),
+              identical(wrong$error, "SURVEILLANCE.MANAGER is already loaded from surveillance.manager.rdata, not syphilis.manager.rdata; to load syphilis.manager.rdata, rm(SURVEILLANCE.MANAGER) and source again"))
+}
+for (file in list("syphilis.manager_section3.rdata", NULL)) {
+    right <- bootstrap(list(name = "syphilis.manager_section3", file = file))
+    stopifnot(is.null(right$error), !length(right$warned), identical(right$bound, "syphilis.manager_section3"))
+}
+unknown <- bootstrap(list(name = "my.manager"))
+stopifnot(is.null(unknown$error), identical(unknown$bound, "my.manager"), length(unknown$warned) == 1L,
+          grepl("neither its file nor its name says which data manager it is; using it as syphilis.manager.rdata",
+                unknown$warned, fixed = TRUE))
 #-- The bootstrap's pull: it stops when the pull moves the checkout --#
 # Files read before the pull (data_managers.csv among them) would otherwise come from
 # the old commit and everything sourced after it from the new one.

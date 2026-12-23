@@ -66,8 +66,8 @@ source.with.data.managers.csv <- function(csv, file, envir = globalenv()) {
 # A manager already in memory is reused. file: the manager's file, as in the csv. With it, a
 # manager in memory that is another data manager stops the load before anything uses or binds
 # it: SHIELD and the HIV models both keep their surveillance manager in SURVEILLANCE.MANAGER.
-# The object is left as it is. Otherwise, warn when it is not the declared release, or its
-# contents changed after loading.
+# The object is left as it is. Otherwise, warn when it is not the declared release, when its
+# contents changed after loading, or when nothing says which data manager it is.
 check.loaded.data.manager <- function(manager, variable, declared, file = NULL) {
     if (is.null(declared) && is.null(file)) return(invisible(NULL))
     provenance <- if (exists("get.data.manager.provenance", mode = "function")) {
@@ -82,7 +82,14 @@ check.loaded.data.manager <- function(manager, variable, declared, file = NULL) 
                  ", rm(", variable, ") and source again", call. = FALSE)
         }
     }
-    if (is.null(declared)) return(invisible(NULL))
+    if (is.null(declared)) {
+        if (is.null(loaded.file)) {
+            warning(variable, " is already in memory, and neither its file nor its name says which data ",
+                    "manager it is; using it as ", file, ". To load ", file, ", rm(", variable,
+                    ") and source again", call. = FALSE)
+        }
+        return(invisible(NULL))
+    }
     if (identical(provenance$release, declared) && identical(provenance$modified, FALSE)) {
         return(invisible(NULL))
     }
@@ -95,11 +102,22 @@ check.loaded.data.manager <- function(manager, variable, declared, file = NULL) 
 }
 
 # Which data manager a loaded object is: the name it was loaded under, which the loader
-# attaches; for an object loaded before that, the file it was loaded from. NULL if unknown.
+# attaches; for one loaded by hand, its recorded file, or else its own name. NULL if none says.
 loaded.data.manager.file <- function(manager, provenance) {
     resolution <- attr(manager, "jheem.manager.resolution", exact = TRUE)
     if (!is.null(resolution$manager)) return(as.character(resolution$manager))
-    provenance$file
+    from.file <- data.manager.file.named(provenance$file)
+    if (!is.null(from.file)) return(from.file)
+    data.manager.file.named(tryCatch(manager$name, error = function(e) NULL))
+}
+
+# The data manager a recorded file or an object's own name refers to, by how it starts. After
+# load(), both are left from the build: the syphilis manager is syphilis.manager_section3 from
+# syphilis.manager_section3.rdata, and the smaller census is from full.census.manager.rdata.
+data.manager.file.named <- function(name) {
+    if (!is.character(name) || length(name) != 1L || is.na(name)) return(NULL)
+    pattern <- "^(full[._])?(census|surveillance|syphilis)([._].*)?$"
+    if (grepl(pattern, name)) paste0(sub(pattern, "\\2", name), ".manager.rdata")
 }
 
 # A release's file may be its asset rather than the manager's name: the Full Census Manager's
