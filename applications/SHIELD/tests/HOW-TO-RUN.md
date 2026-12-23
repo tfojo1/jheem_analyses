@@ -135,13 +135,14 @@ Read it as:
 Different from a failure. A failure means the check ran and the answer was
 wrong. An **error** means the test code itself blew up before it could check
 anything — a missing function, a bad argument. Errors usually mean the test
-needs fixing, or the environment is not set up.
+needs fixing, or the environment is not set up. An error fails the run even in a
+test that is listed in `known_failures.txt`, unless a line names that error.
 
 ### skipped
 
-The test did not run, because something it needs is not available. Skips are
-**not failures** and do not affect the exit status. The runner prints the reason
-for each one. Typical reasons on this machine:
+The test did not run, because something it needs is not available. On your own
+machine skips are **not failures** and do not affect the exit status. The runner
+prints the reason for each one. Typical reasons on this machine:
 
 ```
 Reason: shield_likelihoods.R could not be sourced: unused argument (weights = 1)
@@ -240,14 +241,12 @@ unit tiers still run. To test against a different manager:
 ```bash
 JHEEM_SYPHILIS_MANAGER_TAG=syphilis-manager-v2026.07.27 \
   Rscript applications/SHIELD/tests/run_tests.R
-
-JHEEM_SYPHILIS_MANAGER_TAG=latest \
-  Rscript applications/SHIELD/tests/run_tests.R
 ```
 
-`latest` follows whatever manager is currently promoted — worth running before
-promoting a new one, because the suite checks that the manager still provides
-every stratification the model pulls on.
+The suite never downloads, so load that release once first. `latest` also works,
+but it means the last promoted manager you downloaded, which can be older than the
+one promoted now. Run this before promoting a new manager: the suite checks that it
+still provides every stratification the model pulls on.
 
 ### Runs are slow and you only want the cheap checks
 
@@ -315,7 +314,11 @@ happen.
 
 You can also trigger it by hand from the Actions tab, choosing a jheem2 branch
 and a manager release tag — which is the cheapest way to answer "would this new
-manager break SHIELD?" before promoting it.
+manager break SHIELD?" before promoting it. Give the dated tag, such as
+`syphilis-manager-v2026.07.27`; `latest` is refused.
+
+The model tier always has the data managers, so there the two tests that run the
+doxy-PEP interventions must run: the job fails if either is skipped.
 
 ---
 

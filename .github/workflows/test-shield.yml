@@ -11,7 +11,7 @@ name: Test SHIELD Model
 #
 # The three jobs run independently, so a failure in one never hides the others.
 # Each fails only on a finding that applications/SHIELD/tests/known_failures.txt
-# does not list.
+# does not list. The model job also fails if the doxy-PEP interventions are skipped.
 
 on:
   push:
@@ -35,7 +35,7 @@ on:
         default: 'dev'
         type: string
       manager_release_tag:
-        description: 'Syphilis manager release tag ("latest" follows the promoted manager)'
+        description: 'Syphilis manager release tag (a dated tag; "latest" is refused)'
         required: false
         default: 'syphilis-manager-v2026.07.27'
         type: string
@@ -151,6 +151,20 @@ jobs:
     timeout-minutes: 60
     if: github.event_name != 'workflow_dispatch' || inputs.run_model_tests
     steps:
+      # The managers are cached by tag, so "latest" could test whichever release it
+      # meant the first time.
+      - name: Check that the manager tags are dated
+        env:
+          MANAGER_TAG: ${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
+          CENSUS_TAG: ${{ inputs.census_release_tag || 'full-census-manager-v2026.12.21' }}
+        run: |
+          for tag in "$MANAGER_TAG" "$CENSUS_TAG"; do
+            if ! [[ "$tag" =~ -v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]]; then
+              echo "::error::'$tag' is not a dated release tag. Give one with its date, such as syphilis-manager-v2026.07.27, so the run tests exactly that release."
+              exit 1
+            fi
+          done
+
       - uses: actions/checkout@v4
 
       - name: Checkout jheem2
@@ -215,19 +229,23 @@ jobs:
           # offline load requires; a plain download has none, so every model test would
           # skip. The census is a named release (since 2026-12-22 the census comes from
           # CIPHER-Epi/jheem-data), loaded from that tag by the suite too.
-          Rscript -e 'suppressMessages(library(jheem2)); source("commoncode/cache_manager.R"); tag <- Sys.getenv("MANAGER_TAG"); invisible(load.data.manager.from.cache("syphilis.manager.rdata", release.tag = if (tag == "latest") NULL else tag)); invisible(load.data.manager.from.cache("census.manager.rdata", release.tag = Sys.getenv("CENSUS_TAG")))'
+          Rscript -e 'suppressMessages(library(jheem2)); source("commoncode/cache_manager.R"); invisible(load.data.manager.from.cache("syphilis.manager.rdata", release.tag = Sys.getenv("MANAGER_TAG"))); invisible(load.data.manager.from.cache("census.manager.rdata", release.tag = Sys.getenv("CENSUS_TAG")))'
           gh release download "google-mobility-v2026.11.12" \
             --dir cached \
             --pattern "google_mobility_data.Rdata"
           ls -lhR cached
 
       # The unit and wiring tests run here too: some need the data managers and
-      # skip in the jobs above.
+      # skip in the jobs above. The managers are always here, so the two tests that
+      # run the doxy-PEP interventions have no reason to skip.
       - name: Run model tier
         env:
           JHEEM_SYPHILIS_MANAGER_TAG: ${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
           JHEEM_CENSUS_MANAGER_TAG: ${{ inputs.census_release_tag || 'full-census-manager-v2026.12.21' }}
-        run: Rscript applications/SHIELD/tests/run_tests.R integration --filter='^(integration|unit|static-wiring)'
+        run: |
+          Rscript applications/SHIELD/tests/run_tests.R integration --filter='^(integration|unit|static-wiring)' \
+            --must-run='test-integration-interventions.R | a doxy intervention changes the projection' \
+            --must-run='test-integration-interventions.R | higher doxy coverage averts more infections'
 
       - name: Upload test log
         if: always()

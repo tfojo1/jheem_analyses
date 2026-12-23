@@ -2,6 +2,7 @@
 #
 #   test file | test | detail  # why it is known          ("*" matches any text)
 #
+# "*" does not cover an error: a listed test that starts crashing fails the run.
 # Every line needs a reason. When a fix removes a finding, delete its line.
 # "Model code" is SHIELD's own code: the fix belongs with SHIELD's modelers, on shield-v2, where the same code is live.
 
