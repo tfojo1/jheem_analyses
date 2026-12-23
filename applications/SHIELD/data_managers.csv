@@ -3,8 +3,8 @@
 # keep the same data, name a dated release instead and commit, for example
 # syphilis-manager-v2026.12.17 or full-census-manager-v2026.12.21, and keep the same
 # releases across a calibration's stages.
-# Releases: syphilis, https://github.com/tfojo1/jheem_analyses/releases;
-# census, https://github.com/CIPHER-Epi/jheem-data/releases
+# Releases: https://github.com/CIPHER-Epi/jheem-data/releases;
+# those made before December 22-23, 2026: https://github.com/tfojo1/jheem_analyses/releases
 name,file,release
 syphilis,syphilis.manager.rdata,syphilis-manager-latest
 census,census.manager.rdata,census-manager-latest

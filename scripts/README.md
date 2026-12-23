@@ -1,143 +1,26 @@
-# CI Pipeline — Quick Reference
+# Data managers: where they are built
 
-Scripts and workflows for building, validating, and publishing data managers.
+## Where the managers are built
 
-## How It Works
+**The census, HIV surveillance and syphilis managers are built and promoted in
+[CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), not here** (the census and HIV
+since 2026-12-22, syphilis since 2026-12-23). How to upload sections, build and promote:
+[its README](https://github.com/CIPHER-Epi/jheem-data#readme).
 
-1. **Sections** are built (locally or via CI) and uploaded to a GitHub Release
-2. The **merge workflow** downloads sections + dependencies, merges them, runs validation, and publishes a versioned release
-3. After reviewing the quality report, a **promotion workflow** marks a build as `latest`
+Here, the Build and Promote workflows and the scheduled jheem2 check are turned off, and the
+upload scripts stop with the command to run in a jheem-data checkout. The section scripts in
+`data_processing/` stay until the analysis code moves; edit them in jheem-data.
 
-Each manager has its own upload script and workflows. Both upload scripts read the
-same NAS folder (`data_managers/data.manager.merge/`) but take only their own files:
+**Loads work as before.** `load.data.manager.from.cache()` follows each manager's promoted release
+in jheem-data (`commoncode/data_manager_sources.json`). Releases made here before the move stay here
+and still load by tag; that file lists them under `legacy_releases`.
 
-| | Syphilis manager | HIV surveillance manager | Census manager |
-|---|---|---|---|
-| Section files | `syphilis.manager_section1–4.rdata` | `surveillance.manager_section1–5.rdata` | `census.manager_section1–3.rdata` |
-| Upload | `scripts/upload_sections.R` | in CIPHER-Epi/jheem-data | in CIPHER-Epi/jheem-data |
-| Build workflow | Build Syphilis Manager | in CIPHER-Epi/jheem-data | in CIPHER-Epi/jheem-data |
-| Promote workflow | Promote Syphilis Manager | in CIPHER-Epi/jheem-data | in CIPHER-Epi/jheem-data |
-| Steps | [Syphilis manager](#syphilis-manager) | [HIV surveillance manager](#hiv-surveillance-manager) | [Census manager](#census-manager) |
-
-Build Census Manager and Build HIV Surveillance Manager run the shared **Manager Build**
-(`.github/workflows/manager-build.yml`).
-What differs by manager is in `data_processing/<manager>/ci/`: `config.sh` (names, section
-files, packages), `inputs.sh` (inputs beyond the sections and the baseline), `merge.sh`, and
-`consumers.sh`. Each release it publishes records its exact inputs in `input_identity.txt`
-and, for scripts, `release.json`.
-
-## Syphilis Manager
-
-### Uploading Syphilis Sections After a Local Rebuild
-
-After rebuilding one or more sections locally and saving to the Q: drive:
-
-```bash
-# From the repo root. Point to wherever the NAS is mounted.
-Rscript scripts/upload_sections.R Q:                       # Windows
-Rscript scripts/upload_sections.R /mnt/jheem_nas_share     # Linux (shield1)
-Rscript scripts/upload_sections.R /Volumes/jheem$          # macOS
-```
-
-This uploads the 4 syphilis section files from `{nas}/data_managers/data.manager.merge/`
-as a dated, immutable release (`syphilis-sections-vYYYY.MM.DD`) with a `SHA256SUMS.txt`
-manifest, and points `syphilis-sections-latest` at it. The merge workflow will pick them up
-and record which dated release it used. Add `--dry-run` to check the files first.
-
-**Requires:** `gh` CLI installed and authenticated (`gh auth login`); the `digest` and `jsonlite` R packages.
-
-### Triggering a Syphilis Build
-
-Go to **Actions > Build Syphilis Manager > Run workflow** on GitHub, or:
-
-```bash
-gh workflow run "Build Syphilis Manager" \
-  --repo tfojo1/jheem_analyses \
-  -f sections_release_tag=syphilis-sections-latest \
-  -f raw_data_release_tag=data-raw-v2026.03.10 \
-  -f deps_release_tag=data-managers-v2026.03.10
-```
-
-Additive structure changes (new outcomes, years, or stratifications) regenerate the spec
-automatically. If the validation reports a regression (something removed or changed) and
-the change is intentional, re-run with `force_update_spec=true`. Either way, the updated
-spec is committed and the release notes include a summary of what changed. Only builds
-run from `master` publish a release or change the spec; a build from another branch is a
-check.
-
-### Reading the Build Results
-
-Each successful build creates a release like `syphilis-manager-v2026.03.11`.
-The release notes contain:
-
-- **Build Info** — which inputs were used: the release each input was taken from and the
-  exact version it resolved to (the dated raw-data and dependency releases, the section
-  files' digest, the jheem2 and locations commits, the R version). Every input file's
-  SHA-256 is in the `input_identity.txt` asset.
-- **Spec Changes** (if spec was updated) — what structural changes occurred vs the previous spec
-- **Validation Report** — structural check results + data quality summary
-
-#### Structural Validation (pass/fail)
-
-Checks that the built manager matches the expected spec. Failures mean
-something is missing or changed unexpectedly. Warnings are informational
-(e.g., new years of data added).
-
-#### Data Quality Report (informational)
-
-- **NA Analysis** — percentage of empty cells per stratification
-- **Component Consistency** — totals >= sum of components
-- **Marginal Consistency** — demographic breakdowns sum to aggregates
-
-### Promoting a Syphilis Build
-
-After reviewing the quality report:
-
-```bash
-gh workflow run "Promote Syphilis Manager" \
-  --repo tfojo1/jheem_analyses \
-  -f release_tag=syphilis-manager-v2026.03.11
-```
-
-This copies the manager to `syphilis-manager-latest`, which provides a
-stable download URL for the team. Leave out `release_tag` (or leave the box blank) to
-promote the newest build; the run's title and summary name the release it promoted.
-
-## HIV Surveillance Manager
-
-**Since 2026-12-22 the HIV surveillance manager is built and promoted in
-[CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), not here.** Its Build and
-Promote HIV Surveillance Manager workflows here are turned off. How to upload, build and
-promote: [jheem-data's operator guide](https://github.com/CIPHER-Epi/jheem-data/blob/main/scripts/README.md#hiv-surveillance-manager).
-
-What changed for loads: `load.data.manager.from.cache("surveillance.manager.rdata")` follows
-`hiv-surveillance-manager-latest` in jheem-data (`commoncode/data_manager_sources.json`). The first
-HIV manager promoted there has the same data as `hiv-surveillance-manager-v2026.12.17`. Releases
-published here that hold the HIV manager (dated builds, the OneDrive snapshot, older dependency
-bundles; listed under `legacy_releases`) stay here and still load by tag.
-
-**The shared copy for the syphilis scripts** now comes from jheem-data:
+**The shared copy of the HIV manager for the syphilis section scripts** comes from jheem-data:
 
 ```bash
 gh release download hiv-surveillance-manager-latest --repo CIPHER-Epi/jheem-data \
   --pattern surveillance.manager.rdata --dir Q:/data_managers --clobber
 ```
-
-If syphilis CI builds should use it too, re-run `upload_manager_deps.R` as before.
-
-## Census Manager
-
-**Since 2026-12-22 the census is built and promoted in
-[CIPHER-Epi/jheem-data](https://github.com/CIPHER-Epi/jheem-data), not here.** Its Build
-Census Manager and Promote Census Manager workflows here are turned off. How to upload,
-build, check and promote: [jheem-data's README](https://github.com/CIPHER-Epi/jheem-data#readme).
-
-What changed for loads: `load.data.manager.from.cache("census.manager.rdata")` follows
-`full-census-manager-latest` in jheem-data (`commoncode/data_manager_sources.json`). The first
-census promoted there, `full-census-manager-v2026.12.21`, has the same data as
-`census-manager-v2026.11.05`. Dated census releases published here (listed under
-`legacy_releases` in that file) stay here and still load by tag. The HIV build reads its census
-from jheem-data too.
 
 ## Copies of OneDrive Managers
 
@@ -150,7 +33,7 @@ e.g. `census-manager-onedrive-v2026.10.26`. Versions already kept are skipped. N
 changes in how managers are published or loaded.
 
 Census was published this way until 2026-11-04; it is now published by promotion
-([above](#census-manager)). Its kept OneDrive versions still load by tag:
+([above](#where-the-managers-are-built)). Its kept OneDrive versions still load by tag:
 
 ```r
 CENSUS.MANAGER <- load.data.manager.from.cache(
@@ -159,44 +42,3 @@ CENSUS.MANAGER <- load.data.manager.from.cache(
 
 The workflow can also be run by hand (**Actions > Snapshot OneDrive Managers**), and the
 script directly: `Rscript scripts/snapshot_onedrive_managers.R [--dry-run] [file ...]`.
-
-## Uploading New Raw Data
-
-When new data files are added to the NAS:
-
-```bash
-# Best run from shield1 for fast upload speeds
-Rscript scripts/upload_raw_data.R /mnt/jheem_nas_share
-```
-
-Creates one archive per `data_raw/` subdirectory, uploaded as a new
-immutable release (e.g., `data-raw-v2026.03.11`). Update the merge
-workflow's default `raw_data_release_tag` to use the new version.
-
-## Uploading Manager Dependencies
-
-When surveillance.manager is rebuilt:
-
-```bash
-Rscript scripts/upload_manager_deps.R /mnt/jheem_nas_share
-```
-
-## Upload Scripts Reference
-
-| Script | What it uploads | Release tag |
-|--------|----------------|-------------|
-| `upload_sections.R` | 4 syphilis section .rdata files + `SHA256SUMS.txt`, `provenance.json` | `syphilis-sections-v{date}` (immutable) and `syphilis-sections-latest` (mutable) |
-| `upload_raw_data.R` | All of `data_raw/` (per-subdir archives) | `data-raw-v{date}` (immutable) |
-| `upload_hiv_sections.R` | 5 HIV section .rdata files + `SHA256SUMS.txt`, `provenance.json` | `hiv-sections-v{date}` (immutable) and `hiv-sections-latest` (mutable) |
-| `upload_census_sections.R` | 3 census section .rdata files + `SHA256SUMS.txt`, `provenance.json` | `census-sections-v{date}` (immutable) and `census-sections-latest` (mutable) |
-| `upload_manager_deps.R` | surveillance manager + strat results | `data-managers-v{date}` (immutable) |
-| `snapshot_onedrive_managers.R` | each OneDrive manager version (run by its workflow) | `{file}-onedrive-v{date}` (immutable) |
-
-The upload scripts take the NAS root as their first argument. All of these scripts require the `gh` CLI.
-
-Each section upload also attaches `provenance.json`, recording where the upload ran from:
-the commit and branch of the jheem_analyses checkout, its uncommitted changes under
-`data_processing/` and `commoncode/`, and the R, jheem2, locations, and distributions
-versions installed. Run the upload from the checkout that built the sections. The record
-describes the upload; a section built earlier, with other code, shows that only in its
-modified time. Nothing is enforced.
