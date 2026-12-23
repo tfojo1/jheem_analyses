@@ -53,9 +53,31 @@ skip_unless_interventions <- function() {
     }
 }
 
+## run_incidence ----
+## New infections in 2031-2040 when an intervention is run on the test
+## simulation. As in intervention_run.R, the runs being compared, including the
+## one with no intervention, carry the same simulation forward over the same
+## years. The first is 2023, when the doxy-PEP scale-up starts.
+##
+## Anything that goes wrong here fails the test. It used to skip, which hid a
+## call that could never work.
+run_incidence <- function(intervention) {
+    skip_unless_slow()
+    use_repo_root()
+    s <- shield_test_sim()
+    if (is.null(s)) {
+        stop("could not build a simulation: ", SHIELD.TEST.ENV$cached.sim.error)
+    }
+    sim <- intervention$run(s$sim, start.year = 2023, end.year = 2040)
+    sum(sim$get("incidence", year = as.character(2031:2040),
+                keep.dimensions = "year"))
+}
+
 test_that("intervention_definitions.R runs", {
-    skip_unless_interventions()
-    succeed()
+    skip_if(is.null(shield.test.specification()), "no specification")
+    expect_true(load_interventions(),
+                info = paste("intervention_definitions.R failed:",
+                             SHIELD.TEST.ENV$interventions.error))
 })
 
 test_that("the doxy parameter matrix is shaped the way create.intervention expects", {
@@ -109,27 +131,9 @@ test_that("a doxy intervention changes the projection", {
     ## infections" number in the analysis is then zero by construction - which
     ## looks like a modest effect rather than a bug.
     skip_unless_interventions()
-    s <- skip_unless_sim()
-    use_repo_root()
 
-    intervention <- tryCatch(get.intervention.from.code("doxy.cov.50"),
-                             error = function(e) NULL)
-    skip_if(is.null(intervention), "doxy.cov.50 is not registered")
-
-    engine <- tryCatch(
-        create.jheem.engine(SHIELD.TEST.VERSION, SHIELD.TEST.LOCATION,
-                            end.year = 2040, intervention = intervention),
-        error = function(e) NULL)
-    skip_if(is.null(engine), "could not build an intervention engine")
-
-    treated <- tryCatch(engine$run(s$params), error = function(e) NULL)
-    skip_if(is.null(treated), "the intervention run did not converge")
-
-    years <- as.character(2031:2040)
-    baseline.inc <- sum(s$sim$get("incidence", year = as.character(2031:2040),
-                                  keep.dimensions = "year"))
-    treated.inc <- sum(treated$get("incidence", year = years,
-                                   keep.dimensions = "year"))
+    baseline.inc <- run_incidence(get.null.intervention())
+    treated.inc <- run_incidence(get.intervention.from.code("doxy.cov.50"))
 
     expect_false(
         isTRUE(all.equal(treated.inc, baseline.inc, tolerance = 1e-9)),
@@ -145,26 +149,9 @@ test_that("higher doxy coverage averts more infections", {
     ## Monotonicity in the dose. If a mis-scaled coverage made 50% weaker than
     ## 10%, every headline figure would be wrong and nothing would error.
     skip_unless_interventions()
-    s <- skip_unless_sim()
-    skip_unless_slow()
-    use_repo_root()
 
-    run.at <- function(code) {
-        iv <- tryCatch(get.intervention.from.code(code), error = function(e) NULL)
-        if (is.null(iv)) return(NA_real_)
-        eng <- tryCatch(create.jheem.engine(SHIELD.TEST.VERSION, SHIELD.TEST.LOCATION,
-                                            end.year = 2040, intervention = iv),
-                        error = function(e) NULL)
-        if (is.null(eng)) return(NA_real_)
-        sim <- tryCatch(eng$run(s$params), error = function(e) NULL)
-        if (is.null(sim)) return(NA_real_)
-        sum(sim$get("incidence", year = as.character(2031:2040),
-                    keep.dimensions = "year"))
-    }
-
-    low <- run.at("doxy.cov.10")
-    high <- run.at("doxy.cov.50")
-    skip_if(is.na(low) || is.na(high), "could not run both coverage levels")
+    low <- run_incidence(get.intervention.from.code("doxy.cov.10"))
+    high <- run_incidence(get.intervention.from.code("doxy.cov.50"))
 
     expect_lt(high, low)
 })
