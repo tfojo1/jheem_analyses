@@ -317,8 +317,10 @@ and a manager release tag — which is the cheapest way to answer "would this ne
 manager break SHIELD?" before promoting it. Give the dated tag, such as
 `syphilis-manager-v2026.07.27`; `latest` is refused.
 
-The model tier always has the data managers, so there the two tests that run the
-doxy-PEP interventions must run: the job fails if either is skipped.
+The model tier always has the data managers, so there three tests must run: the two
+that run the doxy-PEP interventions and the one that scores the likelihoods. The job
+fails if any of them is skipped, for example because `shield_likelihoods.R` no longer
+loads.
 
 ---
 

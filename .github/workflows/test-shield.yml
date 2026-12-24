@@ -11,7 +11,8 @@ name: Test SHIELD Model
 #
 # The three jobs run independently, so a failure in one never hides the others.
 # Each fails only on a finding that applications/SHIELD/tests/known_failures.txt
-# does not list. The model job also fails if the doxy-PEP interventions are skipped.
+# does not list. The model job also fails if the doxy-PEP interventions or the
+# likelihood scoring are skipped.
 
 on:
   push:
@@ -237,7 +238,8 @@ jobs:
 
       # The unit and wiring tests run here too: some need the data managers and
       # skip in the jobs above. The managers are always here, so the two tests that
-      # run the doxy-PEP interventions have no reason to skip.
+      # run the doxy-PEP interventions have no reason to skip. Nor does the one that
+      # scores the likelihoods: it skips if shield_likelihoods.R stops loading.
       - name: Run model tier
         env:
           JHEEM_SYPHILIS_MANAGER_TAG: ${{ inputs.manager_release_tag || 'syphilis-manager-v2026.07.27' }}
@@ -245,7 +247,8 @@ jobs:
         run: |
           Rscript applications/SHIELD/tests/run_tests.R integration --filter='^(integration|unit|static-wiring)' \
             --must-run='test-integration-interventions.R | a doxy intervention changes the projection' \
-            --must-run='test-integration-interventions.R | higher doxy coverage averts more infections'
+            --must-run='test-integration-interventions.R | higher doxy coverage averts more infections' \
+            --must-run='test-integration-likelihoods.R | every registered likelihood set scores a real simulation finitely'
 
       - name: Upload test log
         if: always()
