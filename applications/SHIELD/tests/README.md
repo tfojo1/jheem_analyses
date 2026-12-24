@@ -46,7 +46,7 @@ Exit status is 0 when every failure is a known one, listed with its reason in
 [known_failures.txt](known_failures.txt). **Skips are not failures**: a tier whose
 inputs are missing says why and is not counted against you. The exception is CI's
 model job, which has the inputs: it fails if the tests that run the doxy-PEP
-interventions are skipped.
+interventions, or the one that scores the likelihoods, are skipped.
 
 Saved copies (`backups/`, `archive/`, `untitled folder/`, `*_backup*.R`,
 `* copy.R`) are not checked, except for committed credentials.
